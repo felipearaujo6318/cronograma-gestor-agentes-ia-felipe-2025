@@ -77,5 +77,5 @@ export default {
       },
     },
   },
-  plugins: [tailwindcssAnimate, require('@tailwindcss/typography')],
+  plugins: [tailwindcssAnimate],
 }

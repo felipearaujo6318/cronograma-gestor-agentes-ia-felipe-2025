@@ -10,8 +10,6 @@ import {
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Eraser } from 'lucide-react';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
 
 interface NoteModalProps {
   isOpen: boolean;
@@ -58,8 +56,6 @@ const NoteModal: React.FC<NoteModalProps> = ({ isOpen, onClose, noteContent, onS
           <DialogTitle>Anotação da Tarefa</DialogTitle>
           <DialogDescription>
             {taskTitle}
-            <br />
-            <span className="text-xs italic">Você pode usar a sintaxe Markdown para formatar o texto.</span>
           </DialogDescription>
         </DialogHeader>
         <div className="py-4">
@@ -67,15 +63,13 @@ const NoteModal: React.FC<NoteModalProps> = ({ isOpen, onClose, noteContent, onS
             <Textarea
               value={content}
               onChange={(e) => setContent(e.target.value)}
-              placeholder="Digite sua anotação aqui... Ex: **negrito**, *itálico*, - lista"
+              placeholder="Digite sua anotação aqui..."
               className="min-h-[150px]"
             />
           ) : (
-            <div className="text-sm min-h-[150px] p-3 bg-secondary rounded-md whitespace-pre-wrap break-words">
+            <div className="text-sm min-h-[150px] p-3 bg-secondary rounded-md">
               {content ? (
-                <div className="prose prose-sm dark:prose-invert max-w-none">
-                  <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
-                </div>
+                <p className="whitespace-pre-wrap break-words">{content}</p>
               ) : (
                 <p className="text-muted-foreground italic">Nenhuma anotação ainda. Clique em editar para adicionar uma.</p>
               )}

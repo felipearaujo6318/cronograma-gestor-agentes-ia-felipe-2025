@@ -6,8 +6,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { Pencil, Trash2, Save, X, Bookmark } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
 
 interface NotesTabProps {
   generalNotes: GeneralNote[];
@@ -89,13 +87,13 @@ const NotesTab: React.FC<NotesTabProps> = ({ generalNotes, setGeneralNotes, achi
     <div className="space-y-6 animate-in fade-in duration-500">
       <div className="bg-pink-500/10 p-6 rounded-lg border border-pink-500/20">
         <h2 className="text-2xl font-bold">📝 Diário de Aprendizado</h2>
-        <p className="text-muted-foreground">Registre suas reflexões, insights e progresso diário. Você pode usar Markdown para formatar.</p>
+        <p className="text-muted-foreground">Registre suas reflexões, insights e progresso diário.</p>
       </div>
 
       <div className="grid md:grid-cols-2 gap-6">
         <div className="bg-card p-6 rounded-lg border flex flex-col max-h-[600px]">
           <h3 className="text-xl font-bold mb-4">✨ Reflexões Gerais</h3>
-          <Textarea id="generalNotes" className="w-full min-h-[150px] text-base resize-y mb-4" placeholder="Escreva sua reflexão aqui... Ex: **negrito**, *itálico*, - lista" value={currentNote} onChange={(e) => setCurrentNote(e.target.value)} />
+          <Textarea id="generalNotes" className="w-full min-h-[150px] text-base resize-y mb-4" placeholder="Escreva sua reflexão aqui..." value={currentNote} onChange={(e) => setCurrentNote(e.target.value)} />
           <Button onClick={handleSaveNewNote} className={cn("w-full", saveStatus.includes('✅') ? "bg-green-500" : saveStatus.includes('❌') ? "bg-destructive" : "bg-primary")}>
             {saveStatus || '💾 Salvar Anotação'}
           </Button>
@@ -115,9 +113,7 @@ const NotesTab: React.FC<NotesTabProps> = ({ generalNotes, setGeneralNotes, achi
                     </div>
                   ) : (
                     <>
-                      <div className="prose prose-sm dark:prose-invert max-w-none">
-                        <ReactMarkdown remarkPlugins={[remarkGfm]}>{note.content}</ReactMarkdown>
-                      </div>
+                      <p className="text-sm whitespace-pre-wrap break-words">{note.content}</p>
                       <div className="flex items-center justify-between mt-2">
                         <p className="text-xs text-muted-foreground">{new Date(note.createdAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</p>
                         <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">

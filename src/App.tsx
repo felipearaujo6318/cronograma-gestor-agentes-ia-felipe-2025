@@ -79,9 +79,24 @@ function App() {
     const achievementKey = dynamicPart ? `${typeId}_${dynamicPart.replace(/\s/g, '_')}`.toUpperCase() : typeId;
     const def = ACHIEVEMENT_MAP[typeId];
 
-    // Para conquistas não repetíveis, verifica se já foi concedida
-    if (!def?.repeatable && achievements.some(a => a.achievement_type === achievementKey)) {
-      return;
+    // Para conquistas não repetíveis, verifica no banco de dados se já foi concedida
+    if (!def?.repeatable) {
+      const { data: existingAchievement, error: checkError } = await supabase
+        .from('achievements')
+        .select('id')
+        .eq('user_id', user.id)
+        .eq('achievement_type', achievementKey)
+        .limit(1)
+        .single();
+
+      if (checkError && checkError.code !== 'PGRST116') { // PGRST116: "O resultado contém 0 linhas" - não é um erro para nós
+        console.error('Error checking for achievement:', checkError);
+        return;
+      }
+      
+      if (existingAchievement) {
+        return; // Conquista já existe, não faz nada
+      }
     }
 
     const { data, error } = await supabase.from('achievements').insert({
@@ -91,10 +106,11 @@ function App() {
 
     if (error) {
       console.error('Error adding achievement:', error);
-    } else {
+    } else if (data) {
+      // Atualiza o estado local para refletir a nova conquista imediatamente
       setAchievements(prev => [...prev, data]);
     }
-  }, [user, achievements]);
+  }, [user]); // A dependência 'achievements' foi removida para quebrar o loop
 
   // Funções para verificar conquistas de quantidade
   const checkNoteAchievements = useCallback(async () => {

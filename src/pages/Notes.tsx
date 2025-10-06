@@ -3,6 +3,7 @@ import { GeneralNote, Achievement } from '@/types';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
+import { Pencil, Trash2, Save, X } from 'lucide-react';
 
 interface NotesTabProps {
   generalNotes: GeneralNote[];
@@ -13,8 +14,10 @@ interface NotesTabProps {
 const NotesTab: React.FC<NotesTabProps> = ({ generalNotes, setGeneralNotes, achievements }) => {
   const [currentNote, setCurrentNote] = useState('');
   const [saveStatus, setSaveStatus] = useState('');
+  const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
+  const [editingContent, setEditingContent] = useState('');
 
-  const handleSave = () => {
+  const handleSaveNewNote = () => {
     if (currentNote.trim() === '') return;
 
     const newNote: GeneralNote = {
@@ -28,6 +31,32 @@ const NotesTab: React.FC<NotesTabProps> = ({ generalNotes, setGeneralNotes, achi
 
     setSaveStatus('✅ Salvo!');
     setTimeout(() => setSaveStatus(''), 2000);
+  };
+
+  const handleDeleteNote = (noteId: string) => {
+    if (window.confirm('Tem certeza que deseja excluir esta anotação?')) {
+      setGeneralNotes(prev => prev.filter(note => note.id !== noteId));
+    }
+  };
+
+  const handleStartEditing = (note: GeneralNote) => {
+    setEditingNoteId(note.id);
+    setEditingContent(note.content);
+  };
+
+  const handleCancelEditing = () => {
+    setEditingNoteId(null);
+    setEditingContent('');
+  };
+
+  const handleSaveEditing = () => {
+    if (!editingNoteId) return;
+    setGeneralNotes(prev =>
+      prev.map(note =>
+        note.id === editingNoteId ? { ...note, content: editingContent } : note
+      )
+    );
+    handleCancelEditing();
   };
 
   return (
@@ -48,7 +77,7 @@ const NotesTab: React.FC<NotesTabProps> = ({ generalNotes, setGeneralNotes, achi
             onChange={(e) => setCurrentNote(e.target.value)}
           />
           <Button
-            onClick={handleSave}
+            onClick={handleSaveNewNote}
             className={cn(
               "w-full",
               saveStatus ? "bg-green-500" : "bg-primary"
@@ -61,11 +90,41 @@ const NotesTab: React.FC<NotesTabProps> = ({ generalNotes, setGeneralNotes, achi
             <h4 className="text-lg font-semibold border-b pb-2">Anotações Salvas</h4>
             {generalNotes.length > 0 ? (
               generalNotes.map(note => (
-                <div key={note.id} className="bg-secondary p-4 rounded-md border animate-in fade-in-50">
-                  <p className="text-sm whitespace-pre-wrap break-words">{note.content}</p>
-                  <p className="text-xs text-muted-foreground mt-2 text-right">
-                    {new Date(note.createdAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                  </p>
+                <div key={note.id} className="bg-secondary p-4 rounded-md border animate-in fade-in-50 group">
+                  {editingNoteId === note.id ? (
+                    <div className="space-y-2">
+                      <Textarea
+                        value={editingContent}
+                        onChange={(e) => setEditingContent(e.target.value)}
+                        className="min-h-[100px]"
+                      />
+                      <div className="flex justify-end gap-2">
+                        <Button variant="ghost" size="icon" onClick={handleCancelEditing}>
+                          <X className="h-4 w-4" />
+                        </Button>
+                        <Button variant="ghost" size="icon" onClick={handleSaveEditing}>
+                          <Save className="h-4 w-4 text-primary" />
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <p className="text-sm whitespace-pre-wrap break-words flex-1">{note.content}</p>
+                      <div className="flex items-center justify-between mt-2">
+                        <p className="text-xs text-muted-foreground">
+                          {new Date(note.createdAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                        </p>
+                        <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                          <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleStartEditing(note)}>
+                            <Pencil className="h-4 w-4" />
+                          </Button>
+                          <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleDeleteNote(note.id)}>
+                            <Trash2 className="h-4 w-4 text-destructive" />
+                          </Button>
+                        </div>
+                      </div>
+                    </>
+                  )}
                 </div>
               ))
             ) : (

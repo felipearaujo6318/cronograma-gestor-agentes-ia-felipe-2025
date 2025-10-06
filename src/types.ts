@@ -27,14 +27,23 @@ export interface CompletedTasks {
   [taskId: string]: boolean;
 }
 
+export interface TaskNote {
+  task_id: string;
+  content: string;
+  next_review_at?: string | null;
+  review_stage: number;
+}
+
 export interface Notes {
-  [noteId: string]: string;
+  [noteId: string]: TaskNote;
 }
 
 export interface GeneralNote {
   id: string;
   content: string;
   createdAt: string;
+  next_review_at?: string | null;
+  review_stage: number;
 }
 
 export interface Achievement {

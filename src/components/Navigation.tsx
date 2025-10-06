@@ -16,6 +16,7 @@ const Navigation: React.FC<NavigationProps> = ({ activeTab, setActiveTab }) => {
     { id: 'week-5', label: 'Semana 5' },
     { id: 'week-6', label: 'Semana 6' },
     { id: 'notes', label: 'Diário' },
+    { id: 'review', label: 'Revisão' },
   ];
 
   return (

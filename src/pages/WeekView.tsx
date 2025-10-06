@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { Week, CompletedTasks, Notes, LearningResource } from '@/types';
+import { Week, CompletedTasks, Notes, LearningResource, TaskNote } from '@/types';
 import { cn } from '@/lib/utils';
-import { Notebook } from 'lucide-react';
+import { Notebook, Bookmark } from 'lucide-react';
 import NoteModal from '@/components/NoteModal';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
@@ -18,6 +18,7 @@ interface WeekViewProps {
   learningResources: LearningResource[];
   onAddResource: (resource: Omit<LearningResource, 'id' | 'user_id'>) => void;
   onDeleteResource: (resourceId: string) => void;
+  onToggleReview: (noteId: string, type: 'task', currentNote: TaskNote | undefined) => void;
 }
 
 const formatDayName = (dayKey: string) => {
@@ -30,47 +31,30 @@ const formatDayName = (dayKey: string) => {
 };
 
 const WeekView: React.FC<WeekViewProps> = ({ 
-  weekData, 
-  completedTasks, 
-  notes, 
-  onTaskToggle, 
-  setNotes, 
-  addAchievement,
-  learningResources,
-  onAddResource,
-  onDeleteResource
+  weekData, completedTasks, notes, onTaskToggle, setNotes, addAchievement,
+  learningResources, onAddResource, onDeleteResource, onToggleReview
 }) => {
   const { user } = useAuth();
-  const [modalState, setModalState] = useState<{
-    isOpen: boolean;
-    taskId: string | null;
-    taskTitle: string | null;
-  }>({ isOpen: false, taskId: null, taskTitle: null });
+  const [modalState, setModalState] = useState<{ isOpen: boolean; taskId: string | null; taskTitle: string | null; }>({ isOpen: false, taskId: null, taskTitle: null });
 
-  const handleOpenNoteModal = (taskId: string, taskTitle: string) => {
-    setModalState({ isOpen: true, taskId, taskTitle });
-  };
-
-  const handleCloseNoteModal = () => {
-    setModalState({ isOpen: false, taskId: null, taskTitle: null });
-  };
+  const handleOpenNoteModal = (taskId: string, taskTitle: string) => setModalState({ isOpen: true, taskId, taskTitle });
+  const handleCloseNoteModal = () => setModalState({ isOpen: false, taskId: null, taskTitle: null });
 
   const handleSaveNote = async (newContent: string) => {
     if (modalState.taskId && user) {
-      setNotes(prev => ({ ...prev, [modalState.taskId!]: newContent }));
+      const existingNote = notes[modalState.taskId] || { review_stage: 0, next_review_at: null };
+      const updatedNote = { ...existingNote, task_id: modalState.taskId, content: newContent };
+      
+      setNotes(prev => ({ ...prev, [modalState.taskId!]: updatedNote }));
       addAchievement('📝', 'Anotação salva com sucesso!');
       
-      await supabase
-        .from('task_notes')
-        .upsert({ task_id: modalState.taskId, content: newContent, user_id: user.id }, { onConflict: 'user_id,task_id' });
+      await supabase.from('task_notes').upsert({ ...updatedNote, user_id: user.id }, { onConflict: 'user_id,task_id' });
     }
   };
 
   const checkDailyCompletion = (dayKey: string) => {
     const dayTasks = weekData.dias[dayKey].tarefas;
-    const allDayTasksCompleted = dayTasks.every((_, index) => completedTasks[`${weekData.numero}-${dayKey}-${index + 1}`]);
-    
-    if (allDayTasksCompleted) {
+    if (dayTasks.every((_, index) => completedTasks[`${weekData.numero}-${dayKey}-${index + 1}`])) {
       addAchievement(`🏆 Dia completo!`, `Todas as tarefas de ${formatDayName(dayKey)} da semana ${weekData.numero} concluídas!`);
     }
   };
@@ -83,69 +67,36 @@ const WeekView: React.FC<WeekViewProps> = ({
           <p className="text-muted-foreground mb-4"><strong>Meta:</strong> {weekData.meta}</p>
           <div className="bg-card p-4 rounded-md">
             <h4 className="font-semibold mb-2">📘 Conteúdo do PDF:</h4>
-            <ul className="space-y-1 list-disc list-inside">
-              {weekData.modulos.map((modulo, index) => (
-                <li key={index} className="text-sm">{modulo}</li>
-              ))}
-            </ul>
+            <ul className="space-y-1 list-disc list-inside">{weekData.modulos.map((m, i) => <li key={i} className="text-sm">{m}</li>)}</ul>
           </div>
-          {weekData.objetivo_aprendizado && (
-              <p className="mt-4 text-sm bg-card p-3 rounded-md"><strong>🧠 Objetivo de aprendizado:</strong> {weekData.objetivo_aprendizado}</p>
-          )}
+          {weekData.objetivo_aprendizado && <p className="mt-4 text-sm bg-card p-3 rounded-md"><strong>🧠 Objetivo de aprendizado:</strong> {weekData.objetivo_aprendizado}</p>}
         </div>
 
-        <LearningResources 
-          weekData={weekData}
-          resources={learningResources}
-          onAddResource={onAddResource}
-          onDeleteResource={onDeleteResource}
-        />
+        <LearningResources weekData={weekData} resources={learningResources} onAddResource={onAddResource} onDeleteResource={onDeleteResource} />
 
         <div className="grid grid-cols-1 md-grid-cols-2 lg:grid-cols-3 gap-6">
           {Object.entries(weekData.dias).map(([dayKey, dayData]) => (
             <div key={dayKey} className="bg-card p-6 rounded-lg border">
-              <h4 className="font-bold text-primary pb-2 mb-4 border-b-2">
-                {formatDayName(dayKey)} {dayData.horario ? `(${dayData.horario})` : ''}
-              </h4>
+              <h4 className="font-bold text-primary pb-2 mb-4 border-b-2">{formatDayName(dayKey)} {dayData.horario ? `(${dayData.horario})` : ''}</h4>
               <div className="space-y-3 mb-4">
                 {dayData.tarefas.map((tarefa, index) => {
                   const taskId = `${weekData.numero}-${dayKey}-${index + 1}`;
                   const isCompleted = !!completedTasks[taskId];
-                  const hasNote = notes[taskId] && notes[taskId].trim() !== '';
+                  const note = notes[taskId];
+                  const hasNote = note?.content?.trim() !== '';
+                  const isInReview = !!note?.next_review_at;
 
                   return (
-                    <div key={index} className="flex items-center gap-2">
-                      <label
-                        className={cn(
-                          "flex-1 flex items-start gap-3 p-3 rounded-md cursor-pointer transition-colors border",
-                          isCompleted ? "bg-green-500/10 border-green-500/20" : "bg-background hover:bg-secondary"
-                        )}
-                      >
-                        <input
-                          type="checkbox"
-                          className="mt-1 h-4 w-4 accent-primary flex-shrink-0"
-                          checked={isCompleted}
-                          onChange={(e) => {
-                            onTaskToggle(taskId, e.target.checked);
-                            if (e.target.checked) {
-                              setTimeout(() => checkDailyCompletion(dayKey), 100);
-                            }
-                          }}
-                        />
-                        <span className={cn("text-sm", isCompleted && "line-through text-muted-foreground")}>
-                          {tarefa}
-                        </span>
+                    <div key={index} className="flex items-center gap-1">
+                      <label className={cn("flex-1 flex items-start gap-3 p-3 rounded-md cursor-pointer transition-colors border", isCompleted ? "bg-green-500/10 border-green-500/20" : "bg-background hover:bg-secondary")}>
+                        <input type="checkbox" className="mt-1 h-4 w-4 accent-primary flex-shrink-0" checked={isCompleted} onChange={(e) => { onTaskToggle(taskId, e.target.checked); if (e.target.checked) setTimeout(() => checkDailyCompletion(dayKey), 100); }} />
+                        <span className={cn("text-sm", isCompleted && "line-through text-muted-foreground")}>{tarefa}</span>
                       </label>
-                      <Button 
-                        variant="ghost" 
-                        size="icon" 
-                        className="flex-shrink-0 h-10 w-10"
-                        onClick={() => handleOpenNoteModal(taskId, tarefa)}
-                      >
-                        <Notebook className={cn(
-                          "h-5 w-5",
-                          hasNote ? "text-primary" : "text-muted-foreground"
-                        )} />
+                      <Button variant="ghost" size="icon" className="flex-shrink-0 h-10 w-10" onClick={() => handleOpenNoteModal(taskId, tarefa)}>
+                        <Notebook className={cn("h-5 w-5", hasNote ? "text-primary" : "text-muted-foreground")} />
+                      </Button>
+                      <Button variant="ghost" size="icon" className="flex-shrink-0 h-10 w-10" onClick={() => onToggleReview(taskId, 'task', note)} disabled={!hasNote}>
+                        <Bookmark className={cn("h-5 w-5", isInReview ? "text-yellow-500 fill-yellow-500" : "text-muted-foreground")} />
                       </Button>
                     </div>
                   );
@@ -156,15 +107,7 @@ const WeekView: React.FC<WeekViewProps> = ({
         </div>
       </div>
       
-      {modalState.isOpen && (
-        <NoteModal
-          isOpen={modalState.isOpen}
-          onClose={handleCloseNoteModal}
-          taskTitle={modalState.taskTitle!}
-          noteContent={notes[modalState.taskId!] || ''}
-          onSave={handleSaveNote}
-        />
-      )}
+      {modalState.isOpen && <NoteModal isOpen={modalState.isOpen} onClose={handleCloseNoteModal} taskTitle={modalState.taskTitle!} noteContent={notes[modalState.taskId!]?.content || ''} onSave={handleSaveNote} />}
     </>
   );
 };

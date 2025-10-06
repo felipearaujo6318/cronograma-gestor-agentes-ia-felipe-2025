@@ -88,7 +88,7 @@ const WeekView: React.FC<WeekViewProps> = ({
                   const taskId = `${weekData.numero}-${dayKey}-${index + 1}`;
                   const isCompleted = !!completedTasks[taskId];
                   const note = notes[taskId];
-                  const hasNote = note?.content?.trim() !== '';
+                  const hasNote = !!note?.content?.trim();
                   const isInReview = !!note?.next_review_at;
 
                   return (

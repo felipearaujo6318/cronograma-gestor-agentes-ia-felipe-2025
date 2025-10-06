@@ -4,12 +4,13 @@ StudyFlow é uma aplicação web interativa projetada para ajudar estudantes a s
 
 ## ✨ Funcionalidades Implementadas
 
+*   **Autenticação de Usuários:** Crie uma conta ou faça login para salvar seu progresso de forma segura na nuvem.
+*   **Persistência de Dados com Supabase:** Todo o seu progresso, anotações e conquistas são salvos em sua conta, permitindo o acesso de qualquer dispositivo.
 *   **Cronograma Interativo:** Visualize um plano de estudos completo de 6 semanas, detalhado por dias e tarefas específicas.
 *   **Acompanhamento de Progresso:** Marque tarefas como concluídas e monitore seu avanço com uma barra de progresso geral e indicadores semanais.
 *   **Anotações por Tarefa:** Adicione notas específicas para cada tarefa através de um modal, com modos de visualização e edição. Um indicador visual mostra quais tarefas já possuem anotações.
 *   **Diário de Aprendizado:** Mantenha um registro de reflexões gerais em um diário. As anotações podem ser criadas, visualizadas, editadas e excluídas.
 *   **Sistema de Conquistas:** Receba feedback positivo e "microvitórias" ao completar tarefas e dias de estudo, gamificando a experiência de aprendizado.
-*   **Persistência de Dados Local:** Todo o seu progresso, anotações e conquistas são salvos diretamente no seu navegador (`localStorage`), permitindo que você continue de onde parou.
 
 ## 🚀 Stack de Tecnologia
 
@@ -20,6 +21,7 @@ Este projeto foi construído utilizando um stack moderno para desenvolvimento we
 *   **Estilização:** [Tailwind CSS](https://tailwindcss.com/)
 *   **Componentes de UI:** [shadcn/ui](https://ui.shadcn.com/)
 *   **Ícones:** [Lucide React](https://lucide.dev/)
+*   **Backend & Banco de Dados:** [Supabase](https://supabase.com/)
 
 ## ⚙️ Como Executar Localmente
 
@@ -42,3 +44,5 @@ Para executar este projeto em seu ambiente de desenvolvimento, siga os passos ab
     ```
 
 4.  Abra seu navegador e acesse `http://localhost:8080`.
+
+**Nota:** Esta aplicação se conecta a um backend [Supabase](https://supabase.com/) para autenticação e armazenamento de dados. As chaves de conexão já estão configuradas no código-fonte.

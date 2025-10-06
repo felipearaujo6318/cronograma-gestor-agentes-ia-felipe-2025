@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
+import { Eraser } from 'lucide-react';
 
 interface NoteModalProps {
   isOpen: boolean;
@@ -72,6 +73,15 @@ const NoteModal: React.FC<NoteModalProps> = ({ isOpen, onClose, noteContent, onS
         <DialogFooter>
           {isEditing ? (
             <>
+              <Button
+                variant="ghost"
+                className="mr-auto"
+                onClick={() => setContent('')}
+                disabled={!content}
+              >
+                <Eraser className="h-4 w-4 mr-2" />
+                Limpar
+              </Button>
               <Button variant="outline" onClick={handleCancel}>Cancelar</Button>
               <Button onClick={handleSave}>Salvar</Button>
             </>

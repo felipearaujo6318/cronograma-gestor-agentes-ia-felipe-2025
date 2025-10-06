@@ -1,3 +1,5 @@
+> **Nota**: Todas as interações, comentários de código e texto voltado para o usuário devem ser em Português do Brasil (pt-BR).
+
 # AI Development Rules
 
 This document outlines the technical stack and conventions to be followed by the AI assistant when developing this application.

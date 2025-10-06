@@ -1,0 +1,66 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 48 100% 99%;
+    --foreground: 192 60% 14%;
+    --card: 48 100% 99%;
+    --card-foreground: 192 60% 14%;
+    --popover: 48 100% 99%;
+    --popover-foreground: 192 60% 14%;
+    --primary: 188 60% 34%;
+    --primary-foreground: 48 100% 98%;
+    --secondary: 30 18% 95%;
+    --secondary-foreground: 30 18% 30%;
+    --muted: 30 18% 95%;
+    --muted-foreground: 192 10% 45%;
+    --accent: 30 18% 95%;
+    --accent-foreground: 30 18% 30%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 48 100% 98%;
+    --border: 30 18% 88%;
+    --input: 30 18% 88%;
+    --ring: 188 60% 34%;
+    --radius: 0.75rem;
+  }
+
+  .dark {
+    --background: 180 2% 12%;
+    --foreground: 0 0% 95%;
+    --card: 180 2% 12%;
+    --card-foreground: 0 0% 95%;
+    --popover: 180 2% 12%;
+    --popover-foreground: 0 0% 95%;
+    --primary: 184 70% 55%;
+    --primary-foreground: 192 60% 14%;
+    --secondary: 0 0% 15%;
+    --secondary-foreground: 0 0% 98%;
+    --muted: 0 0% 15%;
+    --muted-foreground: 0 0% 63%;
+    --accent: 0 0% 15%;
+    --accent-foreground: 0 0% 98%;
+    --destructive: 0 62% 50%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 0 0% 25%;
+    --input: 0 0% 25%;
+    --ring: 184 70% 55%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+}
+
+@font-face {
+  font-family: 'FKGroteskNeue';
+  src: url('https://r2cdn.perplexity.ai/fonts/FKGroteskNeue.woff2')
+    format('woff2');
+}

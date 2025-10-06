@@ -46,10 +46,19 @@ export interface GeneralNote {
   review_stage: number;
 }
 
+// Interface para os dados de conquista como vêm do Supabase
 export interface Achievement {
+  id: string; // UUID do Supabase
+  user_id: string;
+  achievement_type: string; // Ex: 'NOTES_1', 'DAILY_COMPLETED_WEEK1_MON'
+  achieved_at: string; // Data em formato ISO
+}
+
+// Interface para como as conquistas serão exibidas no frontend
+export interface DisplayAchievement {
   icon: string;
   text: string;
-  timestamp?: number;
+  timestamp: number; // Unix timestamp para ordenação
 }
 
 export interface LearningResource {

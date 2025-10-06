@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { GeneralNote, Achievement } from '@/types';
+import { GeneralNote, DisplayAchievement } from '@/types'; // Importa DisplayAchievement
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -10,11 +10,13 @@ import { useAuth } from '@/contexts/AuthContext';
 interface NotesTabProps {
   generalNotes: GeneralNote[];
   setGeneralNotes: React.Dispatch<React.SetStateAction<GeneralNote[]>>;
-  achievements: Achievement[];
+  achievements: DisplayAchievement[]; // Tipo atualizado
   onToggleReview: (noteId: string, type: 'general', currentNote: GeneralNote | undefined) => void;
+  addAchievement: (typeId: string, dynamicPart?: string) => Promise<void>; // Nova prop
+  checkNoteAchievements: () => Promise<void>; // Nova prop
 }
 
-const NotesTab: React.FC<NotesTabProps> = ({ generalNotes, setGeneralNotes, achievements, onToggleReview }) => {
+const NotesTab: React.FC<NotesTabProps> = ({ generalNotes, setGeneralNotes, achievements, onToggleReview, addAchievement, checkNoteAchievements }) => {
   const { user } = useAuth();
   const [currentNote, setCurrentNote] = useState('');
   const [saveStatus, setSaveStatus] = useState('');
@@ -44,6 +46,8 @@ const NotesTab: React.FC<NotesTabProps> = ({ generalNotes, setGeneralNotes, achi
       setGeneralNotes(prev => [newNote, ...prev]);
       setCurrentNote('');
       setSaveStatus('✅ Salvo!');
+      await addAchievement('GENERAL_NOTE_SAVED'); // Microvitória repetível para anotação geral
+      await checkNoteAchievements(); // Verifica conquistas de quantidade de anotações
     }
 
     setTimeout(() => setSaveStatus(''), 2000);
@@ -54,6 +58,7 @@ const NotesTab: React.FC<NotesTabProps> = ({ generalNotes, setGeneralNotes, achi
       const { error } = await supabase.from('general_notes').delete().match({ id: noteId });
       if (error) console.error('Error deleting note:', error);
       else setGeneralNotes(prev => prev.filter(note => note.id !== noteId));
+      await checkNoteAchievements(); // Re-verifica conquistas após exclusão
     }
   };
 

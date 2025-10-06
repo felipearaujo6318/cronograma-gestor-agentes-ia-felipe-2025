@@ -14,11 +14,13 @@ interface WeekViewProps {
   notes: Notes;
   onTaskToggle: (taskId: string, isCompleted: boolean) => void;
   setNotes: React.Dispatch<React.SetStateAction<Notes>>;
-  addAchievement: (icon: string, text: string) => void;
+  addAchievement: (typeId: string, dynamicPart?: string) => Promise<void>; // Tipo atualizado
   learningResources: LearningResource[];
   onAddResource: (resource: Omit<LearningResource, 'id' | 'user_id'>) => void;
   onDeleteResource: (resourceId: string) => void;
   onToggleReview: (noteId: string, type: 'task', currentNote: TaskNote | undefined) => void;
+  checkNoteAchievements: () => Promise<void>; // Nova prop
+  checkDayAchievements: () => Promise<void>; // Nova prop
 }
 
 const formatDayName = (dayKey: string) => {
@@ -32,7 +34,8 @@ const formatDayName = (dayKey: string) => {
 
 const WeekView: React.FC<WeekViewProps> = ({ 
   weekData, completedTasks, notes, onTaskToggle, setNotes, addAchievement,
-  learningResources, onAddResource, onDeleteResource, onToggleReview
+  learningResources, onAddResource, onDeleteResource, onToggleReview,
+  checkNoteAchievements, checkDayAchievements // Novas props
 }) => {
   const { user } = useAuth();
   const [modalState, setModalState] = useState<{ isOpen: boolean; taskId: string | null; taskTitle: string | null; }>({ isOpen: false, taskId: null, taskTitle: null });
@@ -46,16 +49,18 @@ const WeekView: React.FC<WeekViewProps> = ({
       const updatedNote = { ...existingNote, task_id: modalState.taskId, content: newContent };
       
       setNotes(prev => ({ ...prev, [modalState.taskId!]: updatedNote }));
-      addAchievement('📝', 'Anotação salva com sucesso!');
+      await addAchievement('TASK_NOTE_SAVED'); // Microvitória repetível
+      await checkNoteAchievements(); // Verifica conquistas de quantidade de anotações
       
       await supabase.from('task_notes').upsert({ ...updatedNote, user_id: user.id }, { onConflict: 'user_id,task_id' });
     }
   };
 
-  const checkDailyCompletion = (dayKey: string) => {
+  const checkDailyCompletion = async (dayKey: string) => { // Tornar assíncrona
     const dayTasks = weekData.dias[dayKey].tarefas;
     if (dayTasks.every((_, index) => completedTasks[`${weekData.numero}-${dayKey}-${index + 1}`])) {
-      addAchievement(`🏆 Dia completo!`, `Todas as tarefas de ${formatDayName(dayKey)} da semana ${weekData.numero} concluídas!`);
+      await addAchievement('DAILY_COMPLETED', formatDayName(dayKey)); // Conquista de dia completo
+      await checkDayAchievements(); // Verifica conquistas de quantidade de dias
     }
   };
 
@@ -89,7 +94,7 @@ const WeekView: React.FC<WeekViewProps> = ({
                   return (
                     <div key={index} className="flex items-center gap-1">
                       <label className={cn("flex-1 flex items-start gap-3 p-3 rounded-md cursor-pointer transition-colors border", isCompleted ? "bg-green-500/10 border-green-500/20" : "bg-background hover:bg-secondary")}>
-                        <input type="checkbox" className="mt-1 h-4 w-4 accent-primary flex-shrink-0" checked={isCompleted} onChange={(e) => { onTaskToggle(taskId, e.target.checked); if (e.target.checked) setTimeout(() => checkDailyCompletion(dayKey), 100); }} />
+                        <input type="checkbox" className="mt-1 h-4 w-4 accent-primary flex-shrink-0" checked={isCompleted} onChange={async (e) => { onTaskToggle(taskId, e.target.checked); if (e.target.checked) await checkDailyCompletion(dayKey); }} />
                         <span className={cn("text-sm", isCompleted && "line-through text-muted-foreground")}>{tarefa}</span>
                       </label>
                       <Button variant="ghost" size="icon" className="flex-shrink-0 h-10 w-10" onClick={() => handleOpenNoteModal(taskId, tarefa)}>

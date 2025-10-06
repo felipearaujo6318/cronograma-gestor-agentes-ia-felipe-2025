@@ -1,7 +1,7 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { scheduleData } from '@/data/schedule';
-import { Achievement, CompletedTasks, Notes, GeneralNote, LearningResource, TaskNote } from '@/types';
+import { Achievement, CompletedTasks, Notes, GeneralNote, LearningResource, TaskNote, DisplayAchievement } from '@/types';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { calculateNextReviewDate } from '@/lib/srs';
@@ -15,14 +15,126 @@ import NotesTab from '@/pages/Notes';
 import Login from '@/pages/Login';
 import ReviewTab from '@/pages/Review';
 
+// Definição de todas as conquistas possíveis
+const ACHIEVEMENT_MAP: { [key: string]: { icon: string; baseText: string; repeatable?: boolean } } = {
+  TASK_NOTE_SAVED: { icon: '📝', baseText: 'Anotação salva com sucesso!', repeatable: true },
+  GENERAL_NOTE_SAVED: { icon: '📝', baseText: 'Anotação geral salva com sucesso!', repeatable: true },
+  DAILY_COMPLETED: { icon: '🏆', baseText: 'Dia completo!', repeatable: true }, // Será dinâmico (ex: 'Dia completo! Segunda')
+  NOTES_1: { icon: '✍️', baseText: 'Primeira Anotação!' },
+  NOTES_5: { icon: '📜', baseText: 'Escritor Iniciante' },
+  NOTES_10: { icon: '✍️✨', baseText: 'Mestre das Anotações' },
+  DAYS_1: { icon: '✅', baseText: 'Primeiro Dia Completo!' },
+  DAYS_3: { icon: '🎯', baseText: 'Três Dias de Foco!' },
+  DAYS_5: { icon: '🌟', baseText: 'Semana Produtiva!' },
+};
+
+// Limiares para conquistas de quantidade
+const NOTE_THRESHOLDS = [1, 5, 10];
+const DAY_THRESHOLDS = [1, 3, 5];
+
 function App() {
   const { session, loading, user } = useAuth();
   const [activeTab, setActiveTab] = useState('overview');
   const [completedTasks, setCompletedTasks] = useState<CompletedTasks>({});
   const [notes, setNotes] = useState<Notes>({});
   const [generalNotes, setGeneralNotes] = useState<GeneralNote[]>([]);
-  const [achievements, setAchievements] = useState<Achievement[]>([]);
+  const [achievements, setAchievements] = useState<Achievement[]>([]); // Armazena dados brutos do Supabase
   const [learningResources, setLearningResources] = useState<LearningResource[]>([]);
+
+  // Conquistas formatadas para exibição
+  const displayAchievements: DisplayAchievement[] = useMemo(() => {
+    return achievements.map(ach => {
+      const def = ACHIEVEMENT_MAP[ach.achievement_type.split('_')[0]] || ACHIEVEMENT_MAP[ach.achievement_type]; // Tenta pegar o tipo base ou o tipo completo
+      let text = def?.baseText || ach.achievement_type;
+      let icon = def?.icon || '✨';
+
+      // Ajusta o texto para conquistas dinâmicas como "Dia completo! Segunda"
+      if (ach.achievement_type.startsWith('DAILY_COMPLETED_')) {
+        const dayPart = ach.achievement_type.split('_').slice(2).join(' ');
+        text = `${def?.baseText || 'Dia completo!'} ${dayPart}`;
+      } else if (ach.achievement_type.startsWith('NOTES_')) {
+        const count = ach.achievement_type.split('_')[1];
+        text = `${def?.baseText || 'Conquista de Anotações'} (${count} notas)`;
+      } else if (ach.achievement_type.startsWith('DAYS_')) {
+        const count = ach.achievement_type.split('_')[1];
+        text = `${def?.baseText || 'Conquista de Dias'} (${count} dias)`;
+      }
+
+      return {
+        icon,
+        text,
+        timestamp: new Date(ach.achieved_at).getTime(),
+      };
+    });
+  }, [achievements]);
+
+  const totalTasks = useMemo(() => scheduleData.semanas.reduce((total, week) => total + Object.values(week.dias).reduce((weekTotal, day) => weekTotal + day.tarefas.length, 0), 0), []);
+  const completedTasksCount = Object.keys(completedTasks).length;
+  const overallProgress = totalTasks > 0 ? Math.round((completedTasksCount / totalTasks) * 100) : 0;
+
+  // Função para adicionar conquistas
+  const addAchievement = useCallback(async (typeId: string, dynamicPart?: string) => {
+    if (!user) return;
+
+    const achievementKey = dynamicPart ? `${typeId}_${dynamicPart.replace(/\s/g, '_')}`.toUpperCase() : typeId;
+    const def = ACHIEVEMENT_MAP[typeId];
+
+    // Para conquistas não repetíveis, verifica se já foi concedida
+    if (!def?.repeatable && achievements.some(a => a.achievement_type === achievementKey)) {
+      return;
+    }
+
+    const { data, error } = await supabase.from('achievements').insert({
+      user_id: user.id,
+      achievement_type: achievementKey,
+    }).select().single();
+
+    if (error) {
+      console.error('Error adding achievement:', error);
+    } else {
+      setAchievements(prev => [...prev, data]);
+    }
+  }, [user, achievements]);
+
+  // Funções para verificar conquistas de quantidade
+  const checkNoteAchievements = useCallback(async () => {
+    if (!user) return;
+    const { count: taskNotesCount, error: taskNotesError } = await supabase.from('task_notes').select('*', { count: 'exact' }).eq('user_id', user.id);
+    const { count: generalNotesCount, error: generalNotesError } = await supabase.from('general_notes').select('*', { count: 'exact' }).eq('user_id', user.id);
+
+    if (taskNotesError || generalNotesError) {
+      console.error('Error counting notes:', taskNotesError || generalNotesError);
+      return;
+    }
+
+    const totalNotes = (taskNotesCount || 0) + (generalNotesCount || 0);
+
+    for (const threshold of NOTE_THRESHOLDS) {
+      if (totalNotes >= threshold) {
+        await addAchievement(`NOTES_${threshold}`);
+      }
+    }
+  }, [user, addAchievement]);
+
+  const checkDayAchievements = useCallback(async () => {
+    if (!user) return;
+    const { data: completedDays, error: daysError } = await supabase.from('achievements').select('achievement_type').eq('user_id', user.id).like('achievement_type', 'DAILY_COMPLETED_%');
+
+    if (daysError) {
+      console.error('Error fetching completed days:', daysError);
+      return;
+    }
+
+    const uniqueCompletedDays = new Set(completedDays.map(a => a.achievement_type));
+    const totalUniqueDays = uniqueCompletedDays.size;
+
+    for (const threshold of DAY_THRESHOLDS) {
+      if (totalUniqueDays >= threshold) {
+        await addAchievement(`DAYS_${threshold}`);
+      }
+    }
+  }, [user, addAchievement]);
+
 
   useEffect(() => {
     if (session) {
@@ -39,29 +151,21 @@ function App() {
         if (generalNotesError) console.error('Error fetching general notes:', generalNotesError);
         else setGeneralNotes(generalNotesData.map(n => ({ ...n, createdAt: n.created_at })));
 
-        const { data: achievementsData, error: achievementsError } = await supabase.from('achievements').select('achievement_type, achieved_at');
+        const { data: achievementsData, error: achievementsError } = await supabase.from('achievements').select('id, user_id, achievement_type, achieved_at');
         if (achievementsError) console.error('Error fetching achievements:', achievementsError);
-        else setAchievements(achievementsData.map(a => ({ icon: a.achievement_type.split(' ')[0], text: a.achievement_type.substring(a.achievement_type.indexOf(' ') + 1), timestamp: new Date(a.achieved_at).getTime() })));
+        else setAchievements(achievementsData);
         
         const { data: resourcesData, error: resourcesError } = await supabase.from('learning_resources').select('*').order('created_at', { ascending: false });
         if (resourcesError) console.error('Error fetching learning resources:', resourcesError);
         else setLearningResources(resourcesData);
+
+        // Após carregar todos os dados, verificar as conquistas de quantidade
+        await checkNoteAchievements();
+        await checkDayAchievements();
       };
       fetchData();
     }
-  }, [session]);
-
-  const totalTasks = useMemo(() => scheduleData.semanas.reduce((total, week) => total + Object.values(week.dias).reduce((weekTotal, day) => weekTotal + day.tarefas.length, 0), 0), []);
-  const completedTasksCount = Object.keys(completedTasks).length;
-  const overallProgress = totalTasks > 0 ? Math.round((completedTasksCount / totalTasks) * 100) : 0;
-
-  const addAchievement = async (icon: string, text: string) => {
-    const achievementText = `${icon} ${text}`;
-    if (!achievements.find(a => a.text === text)) {
-      setAchievements(prev => [...prev, { icon, text, timestamp: Date.now() }]);
-      await supabase.from('achievements').insert({ achievement_type: achievementText });
-    }
-  };
+  }, [session, checkNoteAchievements, checkDayAchievements]); // Adiciona as funções de verificação como dependências
 
   const handleTaskToggle = async (taskId: string, isCompleted: boolean) => {
     if (!user) return;
@@ -144,9 +248,29 @@ function App() {
       const weekNum = parseInt(activeTab.split('-')[1]);
       const weekData = scheduleData.semanas.find(s => s.numero === weekNum);
       if (!weekData) return <div>Semana não encontrada.</div>;
-      return <WeekView weekData={weekData} completedTasks={completedTasks} notes={notes} onTaskToggle={handleTaskToggle} setNotes={setNotes} addAchievement={addAchievement} learningResources={learningResources.filter(r => r.week_number === weekNum)} onAddResource={handleAddResource} onDeleteResource={handleDeleteResource} onToggleReview={handleToggleReview} />;
+      return <WeekView 
+        weekData={weekData} 
+        completedTasks={completedTasks} 
+        notes={notes} 
+        onTaskToggle={handleTaskToggle} 
+        setNotes={setNotes} 
+        addAchievement={addAchievement} 
+        learningResources={learningResources.filter(r => r.week_number === weekNum)} 
+        onAddResource={handleAddResource} 
+        onDeleteResource={handleDeleteResource} 
+        onToggleReview={handleToggleReview}
+        checkNoteAchievements={checkNoteAchievements} // Passa a função de verificação
+        checkDayAchievements={checkDayAchievements} // Passa a função de verificação
+      />;
     }
-    if (activeTab === 'notes') return <NotesTab generalNotes={generalNotes} setGeneralNotes={setGeneralNotes} achievements={achievements} onToggleReview={handleToggleReview} />;
+    if (activeTab === 'notes') return <NotesTab 
+      generalNotes={generalNotes} 
+      setGeneralNotes={setGeneralNotes} 
+      achievements={displayAchievements} // Passa as conquistas formatadas
+      onToggleReview={handleToggleReview}
+      addAchievement={addAchievement} // Passa a função de adicionar conquista
+      checkNoteAchievements={checkNoteAchievements} // Passa a função de verificação
+    />;
     if (activeTab === 'review') return <ReviewTab generalNotes={generalNotes} taskNotes={Object.values(notes)} scheduleData={scheduleData} onMarkAsReviewed={handleMarkAsReviewed} />;
     return null;
   };

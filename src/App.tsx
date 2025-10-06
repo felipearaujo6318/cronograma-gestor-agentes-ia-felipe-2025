@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { scheduleData } from '@/data/schedule';
 import useLocalStorage from '@/hooks/useLocalStorage';
-import { Achievement, CompletedTasks, Notes } from '@/types';
+import { Achievement, CompletedTasks, Notes, GeneralNote } from '@/types';
 
 import Header from '@/components/Header';
 import Navigation from '@/components/Navigation';
@@ -14,6 +14,7 @@ function App() {
   const [activeTab, setActiveTab] = useLocalStorage('activeTab', 'overview');
   const [completedTasks, setCompletedTasks] = useLocalStorage<CompletedTasks>('completedTasks', {});
   const [notes, setNotes] = useLocalStorage<Notes>('notes', {});
+  const [generalNotes, setGeneralNotes] = useLocalStorage<GeneralNote[]>('generalNotes', []);
   const [achievements, setAchievements] = useLocalStorage<Achievement[]>('achievements', [
     { icon: '🚀', text: 'Bem-vindo ao cronograma de 6 semanas!' },
     { icon: '📚', text: 'Aplicação carregada com sucesso!' }
@@ -69,8 +70,8 @@ function App() {
     }
     if (activeTab === 'notes') {
       return <NotesTab 
-        notes={notes}
-        setNotes={setNotes}
+        generalNotes={generalNotes}
+        setGeneralNotes={setGeneralNotes}
         achievements={achievements}
       />;
     }

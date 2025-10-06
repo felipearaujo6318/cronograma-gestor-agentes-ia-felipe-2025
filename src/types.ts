@@ -31,6 +31,12 @@ export interface Notes {
   [noteId: string]: string;
 }
 
+export interface GeneralNote {
+  id: string;
+  content: string;
+  createdAt: string;
+}
+
 export interface Achievement {
   icon: string;
   text: string;

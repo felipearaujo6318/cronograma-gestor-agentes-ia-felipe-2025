@@ -1,18 +1,31 @@
 import React, { useState } from 'react';
-import { Notes, Achievement } from '@/types';
+import { GeneralNote, Achievement } from '@/types';
 import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
 
 interface NotesTabProps {
-  notes: Notes;
-  setNotes: React.Dispatch<React.SetStateAction<Notes>>;
+  generalNotes: GeneralNote[];
+  setGeneralNotes: React.Dispatch<React.SetStateAction<GeneralNote[]>>;
   achievements: Achievement[];
 }
 
-const NotesTab: React.FC<NotesTabProps> = ({ notes, setNotes, achievements }) => {
+const NotesTab: React.FC<NotesTabProps> = ({ generalNotes, setGeneralNotes, achievements }) => {
+  const [currentNote, setCurrentNote] = useState('');
   const [saveStatus, setSaveStatus] = useState('');
 
   const handleSave = () => {
-    // The useLocalStorage hook already saves on change, this is for user feedback
+    if (currentNote.trim() === '') return;
+
+    const newNote: GeneralNote = {
+      id: new Date().toISOString(),
+      content: currentNote,
+      createdAt: new Date().toISOString(),
+    };
+
+    setGeneralNotes(prev => [newNote, ...prev]);
+    setCurrentNote('');
+
     setSaveStatus('✅ Salvo!');
     setTimeout(() => setSaveStatus(''), 2000);
   };
@@ -25,24 +38,40 @@ const NotesTab: React.FC<NotesTabProps> = ({ notes, setNotes, achievements }) =>
       </div>
 
       <div className="grid md:grid-cols-2 gap-6">
-        <div className="bg-card p-6 rounded-lg border">
+        <div className="bg-card p-6 rounded-lg border flex flex-col max-h-[600px]">
           <h3 className="text-xl font-bold mb-4">✨ Reflexões Gerais</h3>
-          <textarea
+          <Textarea
             id="generalNotes"
-            className="w-full min-h-[200px] p-4 border rounded-md text-base bg-background resize-y focus:ring-2 focus:ring-primary focus:outline-none mb-4"
-            placeholder="Escreva suas reflexões gerais sobre o aprendizado..."
-            value={notes['general'] || ''}
-            onChange={(e) => setNotes(prev => ({ ...prev, general: e.target.value }))}
+            className="w-full min-h-[150px] text-base resize-y mb-4"
+            placeholder="Escreva sua reflexão aqui..."
+            value={currentNote}
+            onChange={(e) => setCurrentNote(e.target.value)}
           />
-          <button
+          <Button
             onClick={handleSave}
             className={cn(
-              "px-4 py-2 rounded-md font-semibold text-white transition-colors w-full",
-              saveStatus ? "bg-green-500" : "bg-primary hover:bg-primary/90"
+              "w-full",
+              saveStatus ? "bg-green-500" : "bg-primary"
             )}
           >
-            {saveStatus || '💾 Salvar Anotações'}
-          </button>
+            {saveStatus || '💾 Salvar Anotação'}
+          </Button>
+
+          <div className="mt-6 flex-1 overflow-y-auto space-y-4 pr-2">
+            <h4 className="text-lg font-semibold border-b pb-2">Anotações Salvas</h4>
+            {generalNotes.length > 0 ? (
+              generalNotes.map(note => (
+                <div key={note.id} className="bg-secondary p-4 rounded-md border animate-in fade-in-50">
+                  <p className="text-sm whitespace-pre-wrap break-words">{note.content}</p>
+                  <p className="text-xs text-muted-foreground mt-2 text-right">
+                    {new Date(note.createdAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                  </p>
+                </div>
+              ))
+            ) : (
+              <p className="text-sm text-muted-foreground italic text-center pt-8">Nenhuma anotação geral salva ainda.</p>
+            )}
+          </div>
         </div>
 
         <div className="bg-orange-500/10 p-6 rounded-lg border border-orange-500/20">

@@ -259,7 +259,14 @@ function App() {
   };
 
   const renderContent = () => {
-    if (activeTab === 'overview') return <Overview scheduleData={scheduleData} completedTasks={completedTasks} setActiveTab={setActiveTab} />;
+    if (activeTab === 'overview') return <Overview 
+      scheduleData={scheduleData} 
+      completedTasks={completedTasks} 
+      setActiveTab={setActiveTab} 
+      notes={notes}
+      generalNotes={generalNotes}
+      learningResources={learningResources}
+    />;
     if (activeTab.startsWith('week-')) {
       const weekNum = parseInt(activeTab.split('-')[1]);
       const weekData = scheduleData.semanas.find(s => s.numero === weekNum);

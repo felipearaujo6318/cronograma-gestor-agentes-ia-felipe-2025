@@ -1,13 +1,17 @@
 import React from 'react';
-import { ScheduleData, CompletedTasks } from '@/types';
+import { ScheduleData, CompletedTasks, Notes, GeneralNote, LearningResource } from '@/types';
+import ProgressDashboard from '@/components/ProgressDashboard';
 
 interface OverviewProps {
   scheduleData: ScheduleData;
   completedTasks: CompletedTasks;
   setActiveTab: (tab: string) => void;
+  notes: Notes;
+  generalNotes: GeneralNote[];
+  learningResources: LearningResource[];
 }
 
-const Overview: React.FC<OverviewProps> = ({ scheduleData, completedTasks, setActiveTab }) => {
+const Overview: React.FC<OverviewProps> = ({ scheduleData, completedTasks, setActiveTab, notes, generalNotes, learningResources }) => {
   const { rotina_semanal, regras_de_ouro, semanas } = scheduleData;
 
   const calculateWeekProgress = (weekNum: number) => {
@@ -20,6 +24,14 @@ const Overview: React.FC<OverviewProps> = ({ scheduleData, completedTasks, setAc
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
+      <ProgressDashboard 
+        scheduleData={scheduleData}
+        completedTasks={completedTasks}
+        notes={notes}
+        generalNotes={generalNotes}
+        learningResources={learningResources}
+      />
+
       <div className="grid md:grid-cols-2 gap-6">
         <div className="bg-green-500/10 p-6 rounded-lg border border-green-500/20">
           <h3 className="text-xl font-bold mb-4">📅 Rotina Semanal</h3>

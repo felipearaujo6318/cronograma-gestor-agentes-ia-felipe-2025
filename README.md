@@ -7,12 +7,12 @@ StudyFlow é uma aplicação web interativa projetada para ajudar estudantes a s
 *   **Autenticação de Usuários:** Crie uma conta ou faça login para salvar seu progresso de forma segura na nuvem.
 *   **Persistência de Dados com Supabase:** Todo o seu progresso, anotações e conquistas são salvos em sua conta, permitindo o acesso de qualquer dispositivo.
 *   **Cronograma Interativo:** Visualize um plano de estudos completo de 6 semanas, detalhado por dias e tarefas específicas.
-*   **Acompanhamento de Progresso:** Marque tarefas como concluídas e monitore seu avanço com uma barra de progresso geral e indicadores semanais.
+*   **Acompanhamento de Progresso:** Marque tarefas como concluídas e monitore seu avanço com uma barra de progresso geral, indicadores semanais e um painel de estatísticas detalhado na visão geral.
 *   **Anotações por Tarefa:** Adicione notas específicas para cada tarefa através de um modal, com modos de visualização e edição. Um indicador visual mostra quais tarefas já possuem anotações.
 *   **Recursos de Aprendizado:** Adicione e gerencie links para artigos, vídeos e documentação relevantes para cada semana de estudo, centralizando todo o seu material.
 *   **Diário de Aprendizado:** Mantenha um registro de reflexões gerais em um diário. As anotações podem ser criadas, visualizadas, editadas e excluídas.
 *   **Sistema de Repetição Espaçada (SRS):** Marque anotações (de tarefas e gerais) para revisão futura. O aplicativo sugere quando revisar com base em princípios de repetição espaçada, otimizando a retenção do conhecimento.
-*   **Sistema de Conquistas:** Receba feedback positivo e "microvitórias" ao completar tarefas e dias de estudo, gamificando a experiência de aprendizado.
+*   **Sistema de Conquistas:** Receba feedback positivo e "microvitórias" ao completar tarefas, salvar anotações e atingir marcos de quantidade (ex: 10 anotações salvas, 5 dias de estudo completos), gamificando a experiência de aprendizado.
 
 ## 🚀 Stack de Tecnologia
 

@@ -8,7 +8,7 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import RichTextEditor from './RichTextEditor';
+import { Textarea } from '@/components/ui/textarea';
 
 interface NoteModalProps {
   isOpen: boolean;
@@ -57,14 +57,16 @@ const NoteModal: React.FC<NoteModalProps> = ({ isOpen, onClose, noteContent, onS
         </DialogHeader>
         <div className="py-4">
           {isEditing ? (
-            <RichTextEditor initialContent={content} onChange={setContent} />
+            <Textarea
+              value={content}
+              onChange={(e) => setContent(e.target.value)}
+              placeholder="Digite sua anotação aqui..."
+              className="min-h-[150px]"
+            />
           ) : (
             <div className="text-sm min-h-[150px] p-3 bg-secondary rounded-md">
               {content ? (
-                <div
-                  className="prose prose-sm dark:prose-invert max-w-none"
-                  dangerouslySetInnerHTML={{ __html: content }}
-                />
+                <p className="whitespace-pre-wrap break-words">{content}</p>
               ) : (
                 <p className="text-muted-foreground italic">Nenhuma anotação ainda. Clique em editar para adicionar uma.</p>
               )}

@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { Week, CompletedTasks, Notes } from '@/types';
+import { Week, CompletedTasks, Notes, LearningResource } from '@/types';
 import { cn } from '@/lib/utils';
 import { Notebook } from 'lucide-react';
 import NoteModal from '@/components/NoteModal';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
+import LearningResources from '@/components/LearningResources';
 
 interface WeekViewProps {
   weekData: Week;
@@ -14,6 +15,9 @@ interface WeekViewProps {
   onTaskToggle: (taskId: string, isCompleted: boolean) => void;
   setNotes: React.Dispatch<React.SetStateAction<Notes>>;
   addAchievement: (icon: string, text: string) => void;
+  learningResources: LearningResource[];
+  onAddResource: (resource: Omit<LearningResource, 'id' | 'user_id'>) => void;
+  onDeleteResource: (resourceId: string) => void;
 }
 
 const formatDayName = (dayKey: string) => {
@@ -25,7 +29,17 @@ const formatDayName = (dayKey: string) => {
   return dayNames[dayKey] || dayKey;
 };
 
-const WeekView: React.FC<WeekViewProps> = ({ weekData, completedTasks, notes, onTaskToggle, setNotes, addAchievement }) => {
+const WeekView: React.FC<WeekViewProps> = ({ 
+  weekData, 
+  completedTasks, 
+  notes, 
+  onTaskToggle, 
+  setNotes, 
+  addAchievement,
+  learningResources,
+  onAddResource,
+  onDeleteResource
+}) => {
   const { user } = useAuth();
   const [modalState, setModalState] = useState<{
     isOpen: boolean;
@@ -79,6 +93,13 @@ const WeekView: React.FC<WeekViewProps> = ({ weekData, completedTasks, notes, on
               <p className="mt-4 text-sm bg-card p-3 rounded-md"><strong>🧠 Objetivo de aprendizado:</strong> {weekData.objetivo_aprendizado}</p>
           )}
         </div>
+
+        <LearningResources 
+          weekData={weekData}
+          resources={learningResources}
+          onAddResource={onAddResource}
+          onDeleteResource={onDeleteResource}
+        />
 
         <div className="grid grid-cols-1 md-grid-cols-2 lg:grid-cols-3 gap-6">
           {Object.entries(weekData.dias).map(([dayKey, dayData]) => (

@@ -42,3 +42,13 @@ export interface Achievement {
   text: string;
   timestamp?: number;
 }
+
+export interface LearningResource {
+  id: string;
+  week_number: number;
+  module_name: string;
+  url: string;
+  title?: string;
+  description?: string;
+  user_id: string;
+}

@@ -4,6 +4,8 @@ import { cn } from '@/lib/utils';
 import { Notebook } from 'lucide-react';
 import NoteModal from '@/components/NoteModal';
 import { Button } from '@/components/ui/button';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface WeekViewProps {
   weekData: Week;
@@ -24,7 +26,7 @@ const formatDayName = (dayKey: string) => {
 };
 
 const WeekView: React.FC<WeekViewProps> = ({ weekData, completedTasks, notes, onTaskToggle, setNotes, addAchievement }) => {
-  
+  const { user } = useAuth();
   const [modalState, setModalState] = useState<{
     isOpen: boolean;
     taskId: string | null;
@@ -39,10 +41,14 @@ const WeekView: React.FC<WeekViewProps> = ({ weekData, completedTasks, notes, on
     setModalState({ isOpen: false, taskId: null, taskTitle: null });
   };
 
-  const handleSaveNote = (newContent: string) => {
-    if (modalState.taskId) {
+  const handleSaveNote = async (newContent: string) => {
+    if (modalState.taskId && user) {
       setNotes(prev => ({ ...prev, [modalState.taskId!]: newContent }));
       addAchievement('📝', 'Anotação salva com sucesso!');
+      
+      await supabase
+        .from('task_notes')
+        .upsert({ task_id: modalState.taskId, content: newContent, user_id: user.id }, { onConflict: 'user_id,task_id' });
     }
   };
 

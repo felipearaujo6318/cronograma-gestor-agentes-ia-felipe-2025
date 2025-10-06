@@ -4,6 +4,8 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Pencil, Trash2, Save, X } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface NotesTabProps {
   generalNotes: GeneralNote[];
@@ -12,30 +14,46 @@ interface NotesTabProps {
 }
 
 const NotesTab: React.FC<NotesTabProps> = ({ generalNotes, setGeneralNotes, achievements }) => {
+  const { user } = useAuth();
   const [currentNote, setCurrentNote] = useState('');
   const [saveStatus, setSaveStatus] = useState('');
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
   const [editingContent, setEditingContent] = useState('');
 
-  const handleSaveNewNote = () => {
-    if (currentNote.trim() === '') return;
+  const handleSaveNewNote = async () => {
+    if (currentNote.trim() === '' || !user) return;
 
-    const newNote: GeneralNote = {
-      id: new Date().toISOString(),
-      content: currentNote,
-      createdAt: new Date().toISOString(),
-    };
+    const { data, error } = await supabase
+      .from('general_notes')
+      .insert({ content: currentNote, user_id: user.id })
+      .select()
+      .single();
 
-    setGeneralNotes(prev => [newNote, ...prev]);
-    setCurrentNote('');
+    if (error) {
+      console.error('Error saving note:', error);
+      setSaveStatus('❌ Erro!');
+    } else {
+      const newNote: GeneralNote = {
+        id: data.id,
+        content: data.content,
+        createdAt: data.created_at,
+      };
+      setGeneralNotes(prev => [newNote, ...prev]);
+      setCurrentNote('');
+      setSaveStatus('✅ Salvo!');
+    }
 
-    setSaveStatus('✅ Salvo!');
     setTimeout(() => setSaveStatus(''), 2000);
   };
 
-  const handleDeleteNote = (noteId: string) => {
+  const handleDeleteNote = async (noteId: string) => {
     if (window.confirm('Tem certeza que deseja excluir esta anotação?')) {
-      setGeneralNotes(prev => prev.filter(note => note.id !== noteId));
+      const { error } = await supabase.from('general_notes').delete().match({ id: noteId });
+      if (error) {
+        console.error('Error deleting note:', error);
+      } else {
+        setGeneralNotes(prev => prev.filter(note => note.id !== noteId));
+      }
     }
   };
 
@@ -49,14 +67,24 @@ const NotesTab: React.FC<NotesTabProps> = ({ generalNotes, setGeneralNotes, achi
     setEditingContent('');
   };
 
-  const handleSaveEditing = () => {
+  const handleSaveEditing = async () => {
     if (!editingNoteId) return;
-    setGeneralNotes(prev =>
-      prev.map(note =>
-        note.id === editingNoteId ? { ...note, content: editingContent } : note
-      )
-    );
-    handleCancelEditing();
+    
+    const { error } = await supabase
+      .from('general_notes')
+      .update({ content: editingContent })
+      .match({ id: editingNoteId });
+
+    if (error) {
+      console.error('Error updating note:', error);
+    } else {
+      setGeneralNotes(prev =>
+        prev.map(note =>
+          note.id === editingNoteId ? { ...note, content: editingContent } : note
+        )
+      );
+      handleCancelEditing();
+    }
   };
 
   return (
@@ -80,7 +108,7 @@ const NotesTab: React.FC<NotesTabProps> = ({ generalNotes, setGeneralNotes, achi
             onClick={handleSaveNewNote}
             className={cn(
               "w-full",
-              saveStatus ? "bg-green-500" : "bg-primary"
+              saveStatus.includes('✅') ? "bg-green-500" : saveStatus.includes('❌') ? "bg-destructive" : "bg-primary"
             )}
           >
             {saveStatus || '💾 Salvar Anotação'}

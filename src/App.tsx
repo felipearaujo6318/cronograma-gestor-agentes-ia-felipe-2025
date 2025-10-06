@@ -1,7 +1,9 @@
-import { useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { scheduleData } from '@/data/schedule';
-import useLocalStorage from '@/hooks/useLocalStorage';
 import { Achievement, CompletedTasks, Notes, GeneralNote } from '@/types';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/contexts/AuthContext';
 
 import Header from '@/components/Header';
 import Navigation from '@/components/Navigation';
@@ -9,16 +11,53 @@ import Footer from '@/components/Footer';
 import Overview from '@/pages/Overview';
 import WeekView from '@/pages/WeekView';
 import NotesTab from '@/pages/Notes';
+import Login from '@/pages/Login';
 
 function App() {
-  const [activeTab, setActiveTab] = useLocalStorage('activeTab', 'overview');
-  const [completedTasks, setCompletedTasks] = useLocalStorage<CompletedTasks>('completedTasks', {});
-  const [notes, setNotes] = useLocalStorage<Notes>('notes', {});
-  const [generalNotes, setGeneralNotes] = useLocalStorage<GeneralNote[]>('generalNotes', []);
-  const [achievements, setAchievements] = useLocalStorage<Achievement[]>('achievements', [
-    { icon: '🚀', text: 'Bem-vindo ao cronograma de 6 semanas!' },
-    { icon: '📚', text: 'Aplicação carregada com sucesso!' }
-  ]);
+  const { session, loading } = useAuth();
+  const [activeTab, setActiveTab] = useState('overview');
+  const [completedTasks, setCompletedTasks] = useState<CompletedTasks>({});
+  const [notes, setNotes] = useState<Notes>({});
+  const [generalNotes, setGeneralNotes] = useState<GeneralNote[]>([]);
+  const [achievements, setAchievements] = useState<Achievement[]>([]);
+
+  useEffect(() => {
+    if (session) {
+      const fetchData = async () => {
+        // Fetch Completed Tasks
+        const { data: tasksData, error: tasksError } = await supabase.from('completed_tasks').select('task_id');
+        if (tasksError) console.error('Error fetching tasks:', tasksError);
+        else {
+          const tasks = tasksData.reduce((acc, task) => ({ ...acc, [task.task_id]: true }), {});
+          setCompletedTasks(tasks);
+        }
+
+        // Fetch Task Notes
+        const { data: notesData, error: notesError } = await supabase.from('task_notes').select('task_id, content');
+        if (notesError) console.error('Error fetching notes:', notesError);
+        else {
+          const taskNotes = notesData.reduce((acc, note) => ({ ...acc, [note.task_id]: note.content }), {});
+          setNotes(taskNotes);
+        }
+
+        // Fetch General Notes
+        const { data: generalNotesData, error: generalNotesError } = await supabase.from('general_notes').select('id, content, created_at').order('created_at', { ascending: false });
+        if (generalNotesError) console.error('Error fetching general notes:', generalNotesError);
+        else {
+          setGeneralNotes(generalNotesData.map(n => ({ ...n, createdAt: n.created_at })));
+        }
+
+        // Fetch Achievements
+        const { data: achievementsData, error: achievementsError } = await supabase.from('achievements').select('achievement_type, achieved_at');
+        if (achievementsError) console.error('Error fetching achievements:', achievementsError);
+        else {
+          const fetchedAchievements = achievementsData.map(a => ({ icon: a.achievement_type.split(' ')[0], text: a.achievement_type.substring(a.achievement_type.indexOf(' ') + 1), timestamp: new Date(a.achieved_at).getTime() }));
+          setAchievements(fetchedAchievements);
+        }
+      };
+      fetchData();
+    }
+  }, [session]);
 
   const totalTasks = useMemo(() => {
     return scheduleData.semanas.reduce((total, week) => {
@@ -29,22 +68,29 @@ function App() {
   const completedTasksCount = Object.keys(completedTasks).length;
   const overallProgress = totalTasks > 0 ? Math.round((completedTasksCount / totalTasks) * 100) : 0;
 
-  const addAchievement = (icon: string, text: string) => {
+  const addAchievement = async (icon: string, text: string) => {
+    const achievementText = `${icon} ${text}`;
     if (!achievements.find(a => a.text === text)) {
       setAchievements(prev => [...prev, { icon, text, timestamp: Date.now() }]);
+      await supabase.from('achievements').insert({ achievement_type: achievementText });
     }
   };
 
-  const handleTaskToggle = (taskId: string, isCompleted: boolean) => {
-    setCompletedTasks(prev => {
-      const newTasks = { ...prev };
-      if (isCompleted) {
-        newTasks[taskId] = true;
-      } else {
+  const handleTaskToggle = async (taskId: string, isCompleted: boolean) => {
+    const user = session?.user;
+    if (!user) return;
+
+    if (isCompleted) {
+      setCompletedTasks(prev => ({ ...prev, [taskId]: true }));
+      await supabase.from('completed_tasks').insert({ task_id: taskId, user_id: user.id });
+    } else {
+      setCompletedTasks(prev => {
+        const newTasks = { ...prev };
         delete newTasks[taskId];
-      }
-      return newTasks;
-    });
+        return newTasks;
+      });
+      await supabase.from('completed_tasks').delete().match({ task_id: taskId, user_id: user.id });
+    }
   };
 
   const renderContent = () => {
@@ -78,7 +124,7 @@ function App() {
     return null;
   };
 
-  return (
+  const MainApp = () => (
     <div className="min-h-screen flex flex-col font-sans bg-background text-foreground">
       <Header
         title="🧭 CRONOGRAMA COMPLETO – 6 SEMANAS DE TRACIONAMENTO EM AUTOMAÇÕES + IA (n8n)"
@@ -93,6 +139,19 @@ function App() {
       </main>
       <Footer />
     </div>
+  );
+
+  if (loading) {
+    return <div>Carregando...</div>;
+  }
+
+  return (
+    <Router>
+      <Routes>
+        <Route path="/login" element={!session ? <Login /> : <Navigate to="/" />} />
+        <Route path="/" element={session ? <MainApp /> : <Navigate to="/login" />} />
+      </Routes>
+    </Router>
   );
 }
 

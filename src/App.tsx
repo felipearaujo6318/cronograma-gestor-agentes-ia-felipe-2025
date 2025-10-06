@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { scheduleData } from '@/data/schedule';
 import useLocalStorage from '@/hooks/useLocalStorage';
 import { Achievement, CompletedTasks, Notes } from '@/types';

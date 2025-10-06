@@ -74,7 +74,7 @@ const WeekView: React.FC<WeekViewProps> = ({ weekData, completedTasks, notes, on
           )}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md-grid-cols-2 lg:grid-cols-3 gap-6">
           {Object.entries(weekData.dias).map(([dayKey, dayData]) => (
             <div key={dayKey} className="bg-card p-6 rounded-lg border">
               <h4 className="font-bold text-primary pb-2 mb-4 border-b-2">
@@ -84,6 +84,8 @@ const WeekView: React.FC<WeekViewProps> = ({ weekData, completedTasks, notes, on
                 {dayData.tarefas.map((tarefa, index) => {
                   const taskId = `${weekData.numero}-${dayKey}-${index + 1}`;
                   const isCompleted = !!completedTasks[taskId];
+                  const hasNote = notes[taskId] && notes[taskId].trim() !== '';
+
                   return (
                     <div key={index} className="flex items-center gap-2">
                       <label
@@ -113,7 +115,10 @@ const WeekView: React.FC<WeekViewProps> = ({ weekData, completedTasks, notes, on
                         className="flex-shrink-0 h-10 w-10"
                         onClick={() => handleOpenNoteModal(taskId, tarefa)}
                       >
-                        <Notebook className="h-5 w-5 text-muted-foreground" />
+                        <Notebook className={cn(
+                          "h-5 w-5",
+                          hasNote ? "text-primary" : "text-muted-foreground"
+                        )} />
                       </Button>
                     </div>
                   );

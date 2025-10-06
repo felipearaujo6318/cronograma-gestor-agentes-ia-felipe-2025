@@ -9,6 +9,7 @@ StudyFlow é uma aplicação web interativa projetada para ajudar estudantes a s
 *   **Cronograma Interativo:** Visualize um plano de estudos completo de 6 semanas, detalhado por dias e tarefas específicas.
 *   **Acompanhamento de Progresso:** Marque tarefas como concluídas e monitore seu avanço com uma barra de progresso geral e indicadores semanais.
 *   **Anotações por Tarefa:** Adicione notas específicas para cada tarefa através de um modal, com modos de visualização e edição. Um indicador visual mostra quais tarefas já possuem anotações.
+*   **Recursos de Aprendizado:** Adicione e gerencie links para artigos, vídeos e documentação relevantes para cada semana de estudo, centralizando todo o seu material.
 *   **Diário de Aprendizado:** Mantenha um registro de reflexões gerais em um diário. As anotações podem ser criadas, visualizadas, editadas e excluídas.
 *   **Sistema de Conquistas:** Receba feedback positivo e "microvitórias" ao completar tarefas e dias de estudo, gamificando a experiência de aprendizado.
 

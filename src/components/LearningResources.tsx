@@ -11,23 +11,26 @@ interface LearningResourcesProps {
   onAddResource: (resource: Omit<LearningResource, 'id' | 'user_id'>) => void;
   onEditResource: (resourceId: string, updatedData: Partial<Omit<LearningResource, 'id' | 'user_id'>>) => void;
   onDeleteResource: (resourceId: string) => void;
+  isAdding: boolean;
+  setIsAdding: (isAdding: boolean) => void;
+  newResourceData: { url: string; title: string; description: string; };
+  setNewResourceData: React.Dispatch<React.SetStateAction<{ url: string; title: string; description: string; }>>;
 }
 
-const LearningResources: React.FC<LearningResourcesProps> = ({ weekData, resources, onAddResource, onEditResource, onDeleteResource }) => {
-  const [newResource, setNewResource] = useState({ url: '', title: '', description: '' });
-  const [isAdding, setIsAdding] = useState(false);
+const LearningResources: React.FC<LearningResourcesProps> = ({ 
+  weekData, resources, onAddResource, onEditResource, onDeleteResource,
+  isAdding, setIsAdding, newResourceData, setNewResourceData
+}) => {
   const [editingResourceId, setEditingResourceId] = useState<string | null>(null);
   const [editFormData, setEditFormData] = useState({ url: '', title: '', description: '' });
 
   const handleAdd = () => {
-    if (!newResource.url) return;
+    if (!newResourceData.url) return;
     onAddResource({
-      ...newResource,
+      ...newResourceData,
       week_number: weekData.numero,
       module_name: weekData.modulos.join(', '),
     });
-    setNewResource({ url: '', title: '', description: '' });
-    setIsAdding(false);
   };
 
   const handleStartEditing = (resource: LearningResource) => {
@@ -57,18 +60,18 @@ const LearningResources: React.FC<LearningResourcesProps> = ({ weekData, resourc
         <div className="bg-card p-4 rounded-md border space-y-3 mb-4">
           <Input
             placeholder="URL do Recurso (obrigatório)"
-            value={newResource.url}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewResource({ ...newResource, url: e.target.value })}
+            value={newResourceData.url}
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewResourceData({ ...newResourceData, url: e.target.value })}
           />
           <Input
             placeholder="Título (opcional)"
-            value={newResource.title}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewResource({ ...newResource, title: e.target.value })}
+            value={newResourceData.title}
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewResourceData({ ...newResourceData, title: e.target.value })}
           />
           <Textarea
             placeholder="Descrição (opcional)"
-            value={newResource.description}
-            onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setNewResource({ ...newResource, description: e.target.value })}
+            value={newResourceData.description}
+            onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setNewResourceData({ ...newResourceData, description: e.target.value })}
             rows={3}
           />
           <div className="flex justify-end gap-2">

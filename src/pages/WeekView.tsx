@@ -14,14 +14,18 @@ interface WeekViewProps {
   notes: Notes;
   onTaskToggle: (taskId: string, isCompleted: boolean) => void;
   setNotes: React.Dispatch<React.SetStateAction<Notes>>;
-  addAchievement: (typeId: string, dynamicPart?: string) => Promise<void>; // Tipo atualizado
+  addAchievement: (typeId: string, dynamicPart?: string) => Promise<void>;
   learningResources: LearningResource[];
   onAddResource: (resource: Omit<LearningResource, 'id' | 'user_id'>) => void;
   onEditResource: (resourceId: string, updatedData: Partial<Omit<LearningResource, 'id' | 'user_id'>>) => void;
   onDeleteResource: (resourceId: string) => void;
   onToggleReview: (noteId: string, type: 'task', currentNote: TaskNote | undefined) => void;
-  checkNoteAchievements: () => Promise<void>; // Nova prop
-  checkDayAchievements: () => Promise<void>; // Nova prop
+  checkNoteAchievements: () => Promise<void>;
+  checkDayAchievements: () => Promise<void>;
+  addingResourceForWeek: number | null;
+  setAddingResourceForWeek: (weekNumber: number | null) => void;
+  newResourceData: { url: string; title: string; description: string; };
+  setNewResourceData: React.Dispatch<React.SetStateAction<{ url: string; title: string; description: string; }>>;
 }
 
 const formatDayName = (dayKey: string) => {
@@ -36,7 +40,8 @@ const formatDayName = (dayKey: string) => {
 const WeekView: React.FC<WeekViewProps> = ({ 
   weekData, completedTasks, notes, onTaskToggle, setNotes, addAchievement,
   learningResources, onAddResource, onEditResource, onDeleteResource, onToggleReview,
-  checkNoteAchievements, checkDayAchievements // Novas props
+  checkNoteAchievements, checkDayAchievements,
+  addingResourceForWeek, setAddingResourceForWeek, newResourceData, setNewResourceData
 }) => {
   const { user } = useAuth();
   const [modalState, setModalState] = useState<{ isOpen: boolean; taskId: string | null; taskTitle: string | null; }>({ isOpen: false, taskId: null, taskTitle: null });
@@ -50,18 +55,18 @@ const WeekView: React.FC<WeekViewProps> = ({
       const updatedNote = { ...existingNote, task_id: modalState.taskId, content: newContent };
       
       setNotes(prev => ({ ...prev, [modalState.taskId!]: updatedNote }));
-      await addAchievement('TASK_NOTE_SAVED'); // Microvitória repetível
-      await checkNoteAchievements(); // Verifica conquistas de quantidade de anotações
+      await addAchievement('TASK_NOTE_SAVED');
+      await checkNoteAchievements();
       
       await supabase.from('task_notes').upsert({ ...updatedNote, user_id: user.id }, { onConflict: 'user_id,task_id' });
     }
   };
 
-  const checkDailyCompletion = async (dayKey: string) => { // Tornar assíncrona
+  const checkDailyCompletion = async (dayKey: string) => {
     const dayTasks = weekData.dias[dayKey].tarefas;
     if (dayTasks.every((_, index) => completedTasks[`${weekData.numero}-${dayKey}-${index + 1}`])) {
-      await addAchievement('DAILY_COMPLETED', formatDayName(dayKey)); // Conquista de dia completo
-      await checkDayAchievements(); // Verifica conquistas de quantidade de dias
+      await addAchievement('DAILY_COMPLETED', formatDayName(dayKey));
+      await checkDayAchievements();
     }
   };
 
@@ -78,7 +83,17 @@ const WeekView: React.FC<WeekViewProps> = ({
           {weekData.objetivo_aprendizado && <p className="mt-4 text-sm bg-card p-3 rounded-md"><strong>🧠 Objetivo de aprendizado:</strong> {weekData.objetivo_aprendizado}</p>}
         </div>
 
-        <LearningResources weekData={weekData} resources={learningResources} onAddResource={onAddResource} onEditResource={onEditResource} onDeleteResource={onDeleteResource} />
+        <LearningResources 
+          weekData={weekData} 
+          resources={learningResources} 
+          onAddResource={onAddResource} 
+          onEditResource={onEditResource} 
+          onDeleteResource={onDeleteResource}
+          isAdding={addingResourceForWeek === weekData.numero}
+          setIsAdding={(isAdding) => setAddingResourceForWeek(isAdding ? weekData.numero : null)}
+          newResourceData={newResourceData}
+          setNewResourceData={setNewResourceData}
+        />
 
         <div className="grid grid-cols-1 md-grid-cols-2 lg:grid-cols-3 gap-6">
           {Object.entries(weekData.dias).map(([dayKey, dayData]) => (

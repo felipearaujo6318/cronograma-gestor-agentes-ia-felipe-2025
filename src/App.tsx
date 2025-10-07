@@ -41,6 +41,11 @@ function App() {
   const [generalNotes, setGeneralNotes] = useState<GeneralNote[]>([]);
   const [achievements, setAchievements] = useState<Achievement[]>([]); // Armazena dados brutos do Supabase
   const [learningResources, setLearningResources] = useState<LearningResource[]>([]);
+  
+  // Estado para controlar o formulário de adicionar recurso
+  const [addingResourceForWeek, setAddingResourceForWeek] = useState<number | null>(null);
+  const [newResourceData, setNewResourceData] = useState({ url: '', title: '', description: '' });
+
 
   // Conquistas formatadas para exibição
   const displayAchievements: DisplayAchievement[] = useMemo(() => {
@@ -207,8 +212,13 @@ function App() {
   const handleAddResource = async (resource: Omit<LearningResource, 'id' | 'user_id'>) => {
     if (!userId) return;
     const { data, error } = await supabase.from('learning_resources').insert({ ...resource, user_id: userId }).select().single();
-    if (error) console.error('Error adding resource:', error);
-    else setLearningResources(prev => [data, ...prev]);
+    if (error) {
+      console.error('Error adding resource:', error);
+    } else {
+      setLearningResources(prev => [data, ...prev]);
+      setAddingResourceForWeek(null); // Fecha o formulário
+      setNewResourceData({ url: '', title: '', description: '' }); // Limpa os dados
+    }
   };
 
   const handleEditResource = async (resourceId: string, updatedData: Partial<Omit<LearningResource, 'id' | 'user_id'>>) => {
@@ -309,8 +319,12 @@ function App() {
         onDeleteResource={handleDeleteResource} 
         onEditResource={handleEditResource}
         onToggleReview={handleToggleReview}
-        checkNoteAchievements={checkNoteAchievements} // Passa a função de verificação
-        checkDayAchievements={checkDayAchievements} // Passa a função de verificação
+        checkNoteAchievements={checkNoteAchievements}
+        checkDayAchievements={checkDayAchievements}
+        addingResourceForWeek={addingResourceForWeek}
+        setAddingResourceForWeek={setAddingResourceForWeek}
+        newResourceData={newResourceData}
+        setNewResourceData={setNewResourceData}
       />;
     }
     if (activeTab === 'notes') return <NotesTab 

@@ -16,21 +16,17 @@ interface WeekViewProps {
   setNotes: React.Dispatch<React.SetStateAction<Notes>>;
   addAchievement: (typeId: string, dynamicPart?: string) => Promise<void>;
   learningResources: LearningResource[];
-  onAddResource: (resource: Omit<LearningResource, 'id' | 'user_id'>) => void;
-  onSaveEditResource: () => void;
+  onAddResource: (resourceData: Omit<LearningResource, 'id' | 'user_id'>) => void;
+  onSaveEditResource: (resourceId: string, updatedData: { url: string; title: string; description: string; }) => void;
   onDeleteResource: (resourceId: string) => void;
   onToggleReview: (noteId: string, type: 'task', currentNote: TaskNote | undefined) => void;
   checkNoteAchievements: () => Promise<void>;
   checkDayAchievements: () => Promise<void>;
   addingResourceForWeek: number | null;
   setAddingResourceForWeek: (weekNumber: number | null) => void;
-  newResourceData: { url: string; title: string; description: string; };
-  onResourceInputChange: (field: 'url' | 'title' | 'description', value: string) => void;
   editingResourceId: string | null;
   onStartEditing: (resource: LearningResource) => void;
   onCancelEditing: () => void;
-  editResourceData: { url: string; title: string; description: string; };
-  onEditResourceInputChange: (field: 'url' | 'title' | 'description', value: string) => void;
 }
 
 const formatDayName = (dayKey: string) => {
@@ -93,7 +89,7 @@ const WeekView: React.FC<WeekViewProps> = (props) => {
           resources={learningResources} 
           isAdding={addingResourceForWeek === weekData.numero}
           setIsAdding={(isAdding) => setAddingResourceForWeek(isAdding ? weekData.numero : null)}
-          {...props} // Passa todas as outras props relacionadas a recursos
+          {...props}
         />
 
         <div className="grid grid-cols-1 md-grid-cols-2 lg:grid-cols-3 gap-6">

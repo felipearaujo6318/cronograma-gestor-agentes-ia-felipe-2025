@@ -1,4 +1,4 @@
-import React, { memo } from 'react';
+import React, { useState, memo, useEffect } from 'react';
 import { LearningResource, Week } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -8,25 +8,38 @@ import { Trash2, PlusCircle, ExternalLink, Pencil, Save, X } from 'lucide-react'
 interface LearningResourcesProps {
   weekData: Week;
   resources: LearningResource[];
-  onAddResource: (resource: Omit<LearningResource, 'id' | 'user_id'>) => void;
-  onSaveEditResource: () => void;
+  onAddResource: (resourceData: Omit<LearningResource, 'id' | 'user_id'>) => void;
+  onSaveEditResource: (resourceId: string, updatedData: { url: string; title: string; description: string; }) => void;
   onDeleteResource: (resourceId: string) => void;
   isAdding: boolean;
   setIsAdding: (isAdding: boolean) => void;
-  newResourceData: { url: string; title: string; description: string; };
-  onResourceInputChange: (field: 'url' | 'title' | 'description', value: string) => void;
   editingResourceId: string | null;
   onStartEditing: (resource: LearningResource) => void;
   onCancelEditing: () => void;
-  editResourceData: { url: string; title: string; description: string; };
-  onEditResourceInputChange: (field: 'url' | 'title' | 'description', value: string) => void;
 }
 
 const LearningResources: React.FC<LearningResourcesProps> = ({ 
   weekData, resources, onAddResource, onSaveEditResource, onDeleteResource,
-  isAdding, setIsAdding, newResourceData, onResourceInputChange,
-  editingResourceId, onStartEditing, onCancelEditing, editResourceData, onEditResourceInputChange
+  isAdding, setIsAdding, editingResourceId, onStartEditing, onCancelEditing
 }) => {
+  // Estado local para o formulário de ADICIONAR
+  const [newResourceData, setNewResourceData] = useState({ url: '', title: '', description: '' });
+  // Estado local para o formulário de EDITAR
+  const [editFormData, setEditFormData] = useState({ url: '', title: '', description: '' });
+
+  // Sincroniza o formulário de edição com o recurso selecionado
+  useEffect(() => {
+    if (editingResourceId) {
+      const resourceToEdit = resources.find(r => r.id === editingResourceId);
+      if (resourceToEdit) {
+        setEditFormData({
+          url: resourceToEdit.url,
+          title: resourceToEdit.title || '',
+          description: resourceToEdit.description || '',
+        });
+      }
+    }
+  }, [editingResourceId, resources]);
 
   const handleAdd = () => {
     if (!newResourceData.url) return;
@@ -35,6 +48,12 @@ const LearningResources: React.FC<LearningResourcesProps> = ({
       week_number: weekData.numero,
       module_name: weekData.modulos.join(', '),
     });
+    setNewResourceData({ url: '', title: '', description: '' }); // Limpa o formulário local
+  };
+
+  const handleSaveEdit = () => {
+    if (!editingResourceId) return;
+    onSaveEditResource(editingResourceId, editFormData);
   };
 
   return (
@@ -46,17 +65,17 @@ const LearningResources: React.FC<LearningResourcesProps> = ({
           <Input
             placeholder="URL do Recurso (obrigatório)"
             value={newResourceData.url}
-            onChange={(e) => onResourceInputChange('url', e.target.value)}
+            onChange={(e) => setNewResourceData(prev => ({ ...prev, url: e.target.value }))}
           />
           <Input
             placeholder="Título (opcional)"
             value={newResourceData.title}
-            onChange={(e) => onResourceInputChange('title', e.target.value)}
+            onChange={(e) => setNewResourceData(prev => ({ ...prev, title: e.target.value }))}
           />
           <Textarea
             placeholder="Descrição (opcional)"
             value={newResourceData.description}
-            onChange={(e) => onResourceInputChange('description', e.target.value)}
+            onChange={(e) => setNewResourceData(prev => ({ ...prev, description: e.target.value }))}
             rows={3}
           />
           <div className="flex justify-end gap-2">
@@ -79,23 +98,23 @@ const LearningResources: React.FC<LearningResourcesProps> = ({
                 <div className="space-y-3">
                   <Input
                     placeholder="URL do Recurso (obrigatório)"
-                    value={editResourceData.url}
-                    onChange={(e) => onEditResourceInputChange('url', e.target.value)}
+                    value={editFormData.url}
+                    onChange={(e) => setEditFormData(prev => ({ ...prev, url: e.target.value }))}
                   />
                   <Input
                     placeholder="Título (opcional)"
-                    value={editResourceData.title}
-                    onChange={(e) => onEditResourceInputChange('title', e.target.value)}
+                    value={editFormData.title}
+                    onChange={(e) => setEditFormData(prev => ({ ...prev, title: e.target.value }))}
                   />
                   <Textarea
                     placeholder="Descrição (opcional)"
-                    value={editResourceData.description}
-                    onChange={(e) => onEditResourceInputChange('description', e.target.value)}
+                    value={editFormData.description}
+                    onChange={(e) => setEditFormData(prev => ({ ...prev, description: e.target.value }))}
                     rows={3}
                   />
                   <div className="flex justify-end gap-2">
                     <Button variant="ghost" size="icon" onClick={onCancelEditing}><X className="h-4 w-4" /></Button>
-                    <Button variant="ghost" size="icon" onClick={onSaveEditResource}><Save className="h-4 w-4 text-primary" /></Button>
+                    <Button variant="ghost" size="icon" onClick={handleSaveEdit}><Save className="h-4 w-4 text-primary" /></Button>
                   </div>
                 </div>
               ) : (

@@ -44,32 +44,16 @@ function App() {
   
   // Estado para o formulário de ADICIONAR recurso
   const [addingResourceForWeek, setAddingResourceForWeek] = useState<number | null>(null);
-  const [newResourceData, setNewResourceData] = useState({ url: '', title: '', description: '' });
 
   // Estado para o formulário de EDITAR recurso
   const [editingResourceId, setEditingResourceId] = useState<string | null>(null);
-  const [editResourceData, setEditResourceData] = useState({ url: '', title: '', description: '' });
-
-  const handleResourceInputChange = useCallback((field: keyof typeof newResourceData, value: string) => {
-    setNewResourceData(prev => ({ ...prev, [field]: value }));
-  }, []);
-
-  const handleEditResourceInputChange = useCallback((field: keyof typeof editResourceData, value: string) => {
-    setEditResourceData(prev => ({ ...prev, [field]: value }));
-  }, []);
 
   const handleStartEditing = useCallback((resource: LearningResource) => {
     setEditingResourceId(resource.id);
-    setEditResourceData({
-      url: resource.url,
-      title: resource.title || '',
-      description: resource.description || '',
-    });
   }, []);
 
   const handleCancelEditing = useCallback(() => {
     setEditingResourceId(null);
-    setEditResourceData({ url: '', title: '', description: '' });
   }, []);
 
   // Conquistas formatadas para exibição
@@ -167,26 +151,25 @@ function App() {
     }
   }, [userId]);
 
-  const handleAddResource = useCallback(async (resource: Omit<LearningResource, 'id' | 'user_id'>) => {
+  const handleAddResource = useCallback(async (resourceData: Omit<LearningResource, 'id' | 'user_id'>) => {
     if (!userId) return;
-    const { data, error } = await supabase.from('learning_resources').insert({ ...resource, user_id: userId }).select().single();
+    const { data, error } = await supabase.from('learning_resources').insert({ ...resourceData, user_id: userId }).select().single();
     if (error) { console.error('Error adding resource:', error); } 
     else {
       setLearningResources(prev => [data, ...prev]);
       setAddingResourceForWeek(null);
-      setNewResourceData({ url: '', title: '', description: '' });
     }
   }, [userId]);
 
-  const handleSaveEditResource = useCallback(async () => {
-    if (!userId || !editingResourceId) return;
-    const { data, error } = await supabase.from('learning_resources').update(editResourceData).match({ id: editingResourceId }).select().single();
+  const handleSaveEditResource = useCallback(async (resourceId: string, updatedData: { url: string; title: string; description: string; }) => {
+    if (!userId) return;
+    const { data, error } = await supabase.from('learning_resources').update(updatedData).match({ id: resourceId }).select().single();
     if (error) { console.error('Error updating resource:', error); } 
     else {
-      setLearningResources(prev => prev.map(r => (r.id === editingResourceId ? data : r)));
+      setLearningResources(prev => prev.map(r => (r.id === resourceId ? data : r)));
       handleCancelEditing();
     }
-  }, [userId, editingResourceId, editResourceData, handleCancelEditing]);
+  }, [userId, handleCancelEditing]);
 
   const handleDeleteResource = useCallback(async (resourceId: string) => {
     if (!userId) return;
@@ -252,13 +235,9 @@ function App() {
         checkDayAchievements={checkDayAchievements}
         addingResourceForWeek={addingResourceForWeek}
         setAddingResourceForWeek={setAddingResourceForWeek}
-        newResourceData={newResourceData}
-        onResourceInputChange={handleResourceInputChange}
         editingResourceId={editingResourceId}
         onStartEditing={handleStartEditing}
         onCancelEditing={handleCancelEditing}
-        editResourceData={editResourceData}
-        onEditResourceInputChange={handleEditResourceInputChange}
       />;
     }
     if (activeTab === 'notes') return <NotesTab generalNotes={generalNotes} setGeneralNotes={setGeneralNotes} achievements={displayAchievements} onToggleReview={handleToggleReview} addAchievement={addAchievement} checkNoteAchievements={checkNoteAchievements} />;

@@ -224,10 +224,16 @@ function App() {
     }
   }, [generalNotes, notes]);
 
+  const weekNum = useMemo(() => activeTab.startsWith('week-') ? parseInt(activeTab.split('-')[1]) : null, [activeTab]);
+  
+  const filteredResources = useMemo(() => 
+    weekNum ? learningResources.filter(r => r.week_number === weekNum) : [],
+    [learningResources, weekNum]
+  );
+
   const renderContent = () => {
     if (activeTab === 'overview') return <Overview scheduleData={scheduleData} completedTasks={completedTasks} setActiveTab={setActiveTab} notes={notes} generalNotes={generalNotes} learningResources={learningResources} />;
-    if (activeTab.startsWith('week-')) {
-      const weekNum = parseInt(activeTab.split('-')[1]);
+    if (weekNum) {
       const weekData = scheduleData.semanas.find(s => s.numero === weekNum);
       if (!weekData) return <div>Semana não encontrada.</div>;
       return <WeekView 
@@ -237,7 +243,7 @@ function App() {
         onTaskToggle={handleTaskToggle} 
         setNotes={setNotes} 
         addAchievement={addAchievement} 
-        learningResources={learningResources.filter(r => r.week_number === weekNum)} 
+        learningResources={filteredResources} 
         onAddResource={handleAddResource} 
         onDeleteResource={handleDeleteResource} 
         onSaveEditResource={handleSaveEditResource}

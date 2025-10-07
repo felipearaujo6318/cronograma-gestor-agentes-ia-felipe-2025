@@ -25,7 +25,7 @@ interface WeekViewProps {
   addingResourceForWeek: number | null;
   setAddingResourceForWeek: (weekNumber: number | null) => void;
   newResourceData: { url: string; title: string; description: string; };
-  setNewResourceData: React.Dispatch<React.SetStateAction<{ url: string; title: string; description: string; }>>;
+  onResourceInputChange: (field: 'url' | 'title' | 'description', value: string) => void;
 }
 
 const formatDayName = (dayKey: string) => {
@@ -41,7 +41,7 @@ const WeekView: React.FC<WeekViewProps> = ({
   weekData, completedTasks, notes, onTaskToggle, setNotes, addAchievement,
   learningResources, onAddResource, onEditResource, onDeleteResource, onToggleReview,
   checkNoteAchievements, checkDayAchievements,
-  addingResourceForWeek, setAddingResourceForWeek, newResourceData, setNewResourceData
+  addingResourceForWeek, setAddingResourceForWeek, newResourceData, onResourceInputChange
 }) => {
   const { user } = useAuth();
   const [modalState, setModalState] = useState<{ isOpen: boolean; taskId: string | null; taskTitle: string | null; }>({ isOpen: false, taskId: null, taskTitle: null });
@@ -92,7 +92,7 @@ const WeekView: React.FC<WeekViewProps> = ({
           isAdding={addingResourceForWeek === weekData.numero}
           setIsAdding={(isAdding) => setAddingResourceForWeek(isAdding ? weekData.numero : null)}
           newResourceData={newResourceData}
-          setNewResourceData={setNewResourceData}
+          onResourceInputChange={onResourceInputChange}
         />
 
         <div className="grid grid-cols-1 md-grid-cols-2 lg:grid-cols-3 gap-6">

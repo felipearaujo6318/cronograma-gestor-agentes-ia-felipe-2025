@@ -46,6 +46,10 @@ function App() {
   const [addingResourceForWeek, setAddingResourceForWeek] = useState<number | null>(null);
   const [newResourceData, setNewResourceData] = useState({ url: '', title: '', description: '' });
 
+  const handleResourceInputChange = (field: keyof typeof newResourceData, value: string) => {
+    setNewResourceData(prev => ({ ...prev, [field]: value }));
+  };
+
 
   // Conquistas formatadas para exibição
   const displayAchievements: DisplayAchievement[] = useMemo(() => {
@@ -324,7 +328,7 @@ function App() {
         addingResourceForWeek={addingResourceForWeek}
         setAddingResourceForWeek={setAddingResourceForWeek}
         newResourceData={newResourceData}
-        setNewResourceData={setNewResourceData}
+        onResourceInputChange={handleResourceInputChange}
       />;
     }
     if (activeTab === 'notes') return <NotesTab 

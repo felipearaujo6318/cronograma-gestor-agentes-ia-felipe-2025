@@ -203,6 +203,24 @@ function App() {
     else setLearningResources(prev => [data, ...prev]);
   };
 
+  const handleEditResource = async (resourceId: string, updatedData: Partial<Omit<LearningResource, 'id' | 'user_id'>>) => {
+    if (!user) return;
+    const { data, error } = await supabase
+      .from('learning_resources')
+      .update(updatedData)
+      .match({ id: resourceId })
+      .select()
+      .single();
+  
+    if (error) {
+      console.error('Error updating resource:', error);
+    } else {
+      setLearningResources(prev =>
+        prev.map(r => (r.id === resourceId ? data : r))
+      );
+    }
+  };
+
   const handleDeleteResource = async (resourceId: string) => {
     const { error } = await supabase.from('learning_resources').delete().match({ id: resourceId });
     if (error) console.error('Error deleting resource:', error);
@@ -281,6 +299,7 @@ function App() {
         learningResources={learningResources.filter(r => r.week_number === weekNum)} 
         onAddResource={handleAddResource} 
         onDeleteResource={handleDeleteResource} 
+        onEditResource={handleEditResource}
         onToggleReview={handleToggleReview}
         checkNoteAchievements={checkNoteAchievements} // Passa a função de verificação
         checkDayAchievements={checkDayAchievements} // Passa a função de verificação

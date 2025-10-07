@@ -17,6 +17,7 @@ interface WeekViewProps {
   addAchievement: (typeId: string, dynamicPart?: string) => Promise<void>; // Tipo atualizado
   learningResources: LearningResource[];
   onAddResource: (resource: Omit<LearningResource, 'id' | 'user_id'>) => void;
+  onEditResource: (resourceId: string, updatedData: Partial<Omit<LearningResource, 'id' | 'user_id'>>) => void;
   onDeleteResource: (resourceId: string) => void;
   onToggleReview: (noteId: string, type: 'task', currentNote: TaskNote | undefined) => void;
   checkNoteAchievements: () => Promise<void>; // Nova prop
@@ -34,7 +35,7 @@ const formatDayName = (dayKey: string) => {
 
 const WeekView: React.FC<WeekViewProps> = ({ 
   weekData, completedTasks, notes, onTaskToggle, setNotes, addAchievement,
-  learningResources, onAddResource, onDeleteResource, onToggleReview,
+  learningResources, onAddResource, onEditResource, onDeleteResource, onToggleReview,
   checkNoteAchievements, checkDayAchievements // Novas props
 }) => {
   const { user } = useAuth();
@@ -77,7 +78,7 @@ const WeekView: React.FC<WeekViewProps> = ({
           {weekData.objetivo_aprendizado && <p className="mt-4 text-sm bg-card p-3 rounded-md"><strong>🧠 Objetivo de aprendizado:</strong> {weekData.objetivo_aprendizado}</p>}
         </div>
 
-        <LearningResources weekData={weekData} resources={learningResources} onAddResource={onAddResource} onDeleteResource={onDeleteResource} />
+        <LearningResources weekData={weekData} resources={learningResources} onAddResource={onAddResource} onEditResource={onEditResource} onDeleteResource={onDeleteResource} />
 
         <div className="grid grid-cols-1 md-grid-cols-2 lg:grid-cols-3 gap-6">
           {Object.entries(weekData.dias).map(([dayKey, dayData]) => (

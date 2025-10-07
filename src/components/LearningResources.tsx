@@ -1,4 +1,4 @@
-import React, { useState, memo } from 'react';
+import React, { memo } from 'react';
 import { LearningResource, Week } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -9,20 +9,24 @@ interface LearningResourcesProps {
   weekData: Week;
   resources: LearningResource[];
   onAddResource: (resource: Omit<LearningResource, 'id' | 'user_id'>) => void;
-  onEditResource: (resourceId: string, updatedData: Partial<Omit<LearningResource, 'id' | 'user_id'>>) => void;
+  onSaveEditResource: () => void;
   onDeleteResource: (resourceId: string) => void;
   isAdding: boolean;
   setIsAdding: (isAdding: boolean) => void;
   newResourceData: { url: string; title: string; description: string; };
   onResourceInputChange: (field: 'url' | 'title' | 'description', value: string) => void;
+  editingResourceId: string | null;
+  onStartEditing: (resource: LearningResource) => void;
+  onCancelEditing: () => void;
+  editResourceData: { url: string; title: string; description: string; };
+  onEditResourceInputChange: (field: 'url' | 'title' | 'description', value: string) => void;
 }
 
 const LearningResources: React.FC<LearningResourcesProps> = ({ 
-  weekData, resources, onAddResource, onEditResource, onDeleteResource,
-  isAdding, setIsAdding, newResourceData, onResourceInputChange
+  weekData, resources, onAddResource, onSaveEditResource, onDeleteResource,
+  isAdding, setIsAdding, newResourceData, onResourceInputChange,
+  editingResourceId, onStartEditing, onCancelEditing, editResourceData, onEditResourceInputChange
 }) => {
-  const [editingResourceId, setEditingResourceId] = useState<string | null>(null);
-  const [editFormData, setEditFormData] = useState({ url: '', title: '', description: '' });
 
   const handleAdd = () => {
     if (!newResourceData.url) return;
@@ -31,25 +35,6 @@ const LearningResources: React.FC<LearningResourcesProps> = ({
       week_number: weekData.numero,
       module_name: weekData.modulos.join(', '),
     });
-  };
-
-  const handleStartEditing = (resource: LearningResource) => {
-    setEditingResourceId(resource.id);
-    setEditFormData({
-      url: resource.url,
-      title: resource.title || '',
-      description: resource.description || '',
-    });
-  };
-
-  const handleCancelEditing = () => {
-    setEditingResourceId(null);
-  };
-
-  const handleSaveEdit = () => {
-    if (!editingResourceId) return;
-    onEditResource(editingResourceId, editFormData);
-    setEditingResourceId(null);
   };
 
   return (
@@ -94,23 +79,23 @@ const LearningResources: React.FC<LearningResourcesProps> = ({
                 <div className="space-y-3">
                   <Input
                     placeholder="URL do Recurso (obrigatório)"
-                    value={editFormData.url}
-                    onChange={(e) => setEditFormData({ ...editFormData, url: e.target.value })}
+                    value={editResourceData.url}
+                    onChange={(e) => onEditResourceInputChange('url', e.target.value)}
                   />
                   <Input
                     placeholder="Título (opcional)"
-                    value={editFormData.title}
-                    onChange={(e) => setEditFormData({ ...editFormData, title: e.target.value })}
+                    value={editResourceData.title}
+                    onChange={(e) => onEditResourceInputChange('title', e.target.value)}
                   />
                   <Textarea
                     placeholder="Descrição (opcional)"
-                    value={editFormData.description}
-                    onChange={(e) => setEditFormData({ ...editFormData, description: e.target.value })}
+                    value={editResourceData.description}
+                    onChange={(e) => onEditResourceInputChange('description', e.target.value)}
                     rows={3}
                   />
                   <div className="flex justify-end gap-2">
-                    <Button variant="ghost" size="icon" onClick={handleCancelEditing}><X className="h-4 w-4" /></Button>
-                    <Button variant="ghost" size="icon" onClick={handleSaveEdit}><Save className="h-4 w-4 text-primary" /></Button>
+                    <Button variant="ghost" size="icon" onClick={onCancelEditing}><X className="h-4 w-4" /></Button>
+                    <Button variant="ghost" size="icon" onClick={onSaveEditResource}><Save className="h-4 w-4 text-primary" /></Button>
                   </div>
                 </div>
               ) : (
@@ -123,7 +108,7 @@ const LearningResources: React.FC<LearningResourcesProps> = ({
                     {resource.description && <p className="text-sm text-muted-foreground mt-1">{resource.description}</p>}
                   </div>
                   <div className="flex gap-1">
-                    <Button variant="ghost" size="icon" className="h-8 w-8 flex-shrink-0" onClick={() => handleStartEditing(resource)}>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 flex-shrink-0" onClick={() => onStartEditing(resource)}>
                       <Pencil className="h-4 w-4" />
                     </Button>
                     <Button variant="ghost" size="icon" className="h-8 w-8 flex-shrink-0" onClick={() => onDeleteResource(resource.id)}>

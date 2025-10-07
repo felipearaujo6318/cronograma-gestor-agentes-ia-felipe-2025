@@ -17,7 +17,7 @@ interface WeekViewProps {
   addAchievement: (typeId: string, dynamicPart?: string) => Promise<void>;
   learningResources: LearningResource[];
   onAddResource: (resource: Omit<LearningResource, 'id' | 'user_id'>) => void;
-  onEditResource: (resourceId: string, updatedData: Partial<Omit<LearningResource, 'id' | 'user_id'>>) => void;
+  onSaveEditResource: () => void;
   onDeleteResource: (resourceId: string) => void;
   onToggleReview: (noteId: string, type: 'task', currentNote: TaskNote | undefined) => void;
   checkNoteAchievements: () => Promise<void>;
@@ -26,6 +26,11 @@ interface WeekViewProps {
   setAddingResourceForWeek: (weekNumber: number | null) => void;
   newResourceData: { url: string; title: string; description: string; };
   onResourceInputChange: (field: 'url' | 'title' | 'description', value: string) => void;
+  editingResourceId: string | null;
+  onStartEditing: (resource: LearningResource) => void;
+  onCancelEditing: () => void;
+  editResourceData: { url: string; title: string; description: string; };
+  onEditResourceInputChange: (field: 'url' | 'title' | 'description', value: string) => void;
 }
 
 const formatDayName = (dayKey: string) => {
@@ -37,12 +42,13 @@ const formatDayName = (dayKey: string) => {
   return dayNames[dayKey] || dayKey;
 };
 
-const WeekView: React.FC<WeekViewProps> = ({ 
-  weekData, completedTasks, notes, onTaskToggle, setNotes, addAchievement,
-  learningResources, onAddResource, onEditResource, onDeleteResource, onToggleReview,
-  checkNoteAchievements, checkDayAchievements,
-  addingResourceForWeek, setAddingResourceForWeek, newResourceData, onResourceInputChange
-}) => {
+const WeekView: React.FC<WeekViewProps> = (props) => {
+  const { 
+    weekData, completedTasks, notes, onTaskToggle, setNotes, addAchievement,
+    learningResources, onToggleReview, checkNoteAchievements, checkDayAchievements,
+    addingResourceForWeek, setAddingResourceForWeek
+  } = props;
+
   const { user } = useAuth();
   const [modalState, setModalState] = useState<{ isOpen: boolean; taskId: string | null; taskTitle: string | null; }>({ isOpen: false, taskId: null, taskTitle: null });
 
@@ -84,15 +90,10 @@ const WeekView: React.FC<WeekViewProps> = ({
         </div>
 
         <LearningResources 
-          weekData={weekData} 
           resources={learningResources} 
-          onAddResource={onAddResource} 
-          onEditResource={onEditResource} 
-          onDeleteResource={onDeleteResource}
           isAdding={addingResourceForWeek === weekData.numero}
           setIsAdding={(isAdding) => setAddingResourceForWeek(isAdding ? weekData.numero : null)}
-          newResourceData={newResourceData}
-          onResourceInputChange={onResourceInputChange}
+          {...props} // Passa todas as outras props relacionadas a recursos
         />
 
         <div className="grid grid-cols-1 md-grid-cols-2 lg:grid-cols-3 gap-6">

@@ -34,6 +34,7 @@ const DAY_THRESHOLDS = [1, 3, 5];
 
 function App() {
   const { session, loading, user } = useAuth();
+  const userId = user?.id;
   const [activeTab, setActiveTab] = useState('overview');
   const [completedTasks, setCompletedTasks] = useState<CompletedTasks>({});
   const [notes, setNotes] = useState<Notes>({});
@@ -74,7 +75,7 @@ function App() {
 
   // Função para adicionar conquistas
   const addAchievement = useCallback(async (typeId: string, dynamicPart?: string) => {
-    if (!user) return;
+    if (!userId) return;
 
     const achievementKey = dynamicPart ? `${typeId}_${dynamicPart.replace(/\s/g, '_')}`.toUpperCase() : typeId;
     const def = ACHIEVEMENT_MAP[typeId];
@@ -84,7 +85,7 @@ function App() {
       const { data: existingAchievement, error: checkError } = await supabase
         .from('achievements')
         .select('id')
-        .eq('user_id', user.id)
+        .eq('user_id', userId)
         .eq('achievement_type', achievementKey)
         .limit(1)
         .single();
@@ -100,7 +101,7 @@ function App() {
     }
 
     const { data, error } = await supabase.from('achievements').insert({
-      user_id: user.id,
+      user_id: userId,
       achievement_type: achievementKey,
     }).select().single();
 
@@ -110,13 +111,13 @@ function App() {
       // Atualiza o estado local para refletir a nova conquista imediatamente
       setAchievements(prev => [...prev, data]);
     }
-  }, [user]); // A dependência 'achievements' foi removida para quebrar o loop
+  }, [userId]);
 
   // Funções para verificar conquistas de quantidade
   const checkNoteAchievements = useCallback(async () => {
-    if (!user) return;
-    const { count: taskNotesCount, error: taskNotesError } = await supabase.from('task_notes').select('*', { count: 'exact' }).eq('user_id', user.id);
-    const { count: generalNotesCount, error: generalNotesError } = await supabase.from('general_notes').select('*', { count: 'exact' }).eq('user_id', user.id);
+    if (!userId) return;
+    const { count: taskNotesCount, error: taskNotesError } = await supabase.from('task_notes').select('*', { count: 'exact' }).eq('user_id', userId);
+    const { count: generalNotesCount, error: generalNotesError } = await supabase.from('general_notes').select('*', { count: 'exact' }).eq('user_id', userId);
 
     if (taskNotesError || generalNotesError) {
       console.error('Error counting notes:', taskNotesError || generalNotesError);
@@ -130,11 +131,11 @@ function App() {
         await addAchievement(`NOTES_${threshold}`);
       }
     }
-  }, [user, addAchievement]);
+  }, [userId, addAchievement]);
 
   const checkDayAchievements = useCallback(async () => {
-    if (!user) return;
-    const { data: completedDays, error: daysError } = await supabase.from('achievements').select('achievement_type').eq('user_id', user.id).like('achievement_type', 'DAILY_COMPLETED_%');
+    if (!userId) return;
+    const { data: completedDays, error: daysError } = await supabase.from('achievements').select('achievement_type').eq('user_id', userId).like('achievement_type', 'DAILY_COMPLETED_%');
 
     if (daysError) {
       console.error('Error fetching completed days:', daysError);
@@ -149,29 +150,29 @@ function App() {
         await addAchievement(`DAYS_${threshold}`);
       }
     }
-  }, [user, addAchievement]);
+  }, [userId, addAchievement]);
 
 
   useEffect(() => {
-    if (session) {
+    if (userId) {
       const fetchData = async () => {
-        const { data: tasksData, error: tasksError } = await supabase.from('completed_tasks').select('task_id');
+        const { data: tasksData, error: tasksError } = await supabase.from('completed_tasks').select('task_id').eq('user_id', userId);
         if (tasksError) console.error('Error fetching tasks:', tasksError);
         else setCompletedTasks(tasksData.reduce((acc, task) => ({ ...acc, [task.task_id]: true }), {}));
 
-        const { data: notesData, error: notesError } = await supabase.from('task_notes').select('task_id, content, next_review_at, review_stage');
+        const { data: notesData, error: notesError } = await supabase.from('task_notes').select('task_id, content, next_review_at, review_stage').eq('user_id', userId);
         if (notesError) console.error('Error fetching notes:', notesError);
         else setNotes(notesData.reduce((acc, note) => ({ ...acc, [note.task_id]: note }), {}));
 
-        const { data: generalNotesData, error: generalNotesError } = await supabase.from('general_notes').select('id, content, created_at, next_review_at, review_stage').order('created_at', { ascending: false });
+        const { data: generalNotesData, error: generalNotesError } = await supabase.from('general_notes').select('id, content, created_at, next_review_at, review_stage').eq('user_id', userId).order('created_at', { ascending: false });
         if (generalNotesError) console.error('Error fetching general notes:', generalNotesError);
         else setGeneralNotes(generalNotesData.map(n => ({ ...n, createdAt: n.created_at })));
 
-        const { data: achievementsData, error: achievementsError } = await supabase.from('achievements').select('id, user_id, achievement_type, achieved_at');
+        const { data: achievementsData, error: achievementsError } = await supabase.from('achievements').select('id, user_id, achievement_type, achieved_at').eq('user_id', userId);
         if (achievementsError) console.error('Error fetching achievements:', achievementsError);
         else setAchievements(achievementsData);
         
-        const { data: resourcesData, error: resourcesError } = await supabase.from('learning_resources').select('*').order('created_at', { ascending: false });
+        const { data: resourcesData, error: resourcesError } = await supabase.from('learning_resources').select('*').eq('user_id', userId).order('created_at', { ascending: false });
         if (resourcesError) console.error('Error fetching learning resources:', resourcesError);
         else setLearningResources(resourcesData);
 
@@ -180,31 +181,38 @@ function App() {
         await checkDayAchievements();
       };
       fetchData();
+    } else {
+      // Limpa o estado ao fazer logout para evitar mostrar dados do usuário anterior
+      setCompletedTasks({});
+      setNotes({});
+      setGeneralNotes([]);
+      setAchievements([]);
+      setLearningResources([]);
     }
-  }, [session, checkNoteAchievements, checkDayAchievements]); // Adiciona as funções de verificação como dependências
+  }, [userId, checkNoteAchievements, checkDayAchievements]);
 
   const handleTaskToggle = async (taskId: string, isCompleted: boolean) => {
-    if (!user) return;
+    if (!userId) return;
     if (isCompleted) {
       setCompletedTasks(prev => ({ ...prev, [taskId]: true }));
-      await supabase.from('completed_tasks').insert({ task_id: taskId, user_id: user.id });
+      await supabase.from('completed_tasks').insert({ task_id: taskId, user_id: userId });
     } else {
       const newTasks = { ...completedTasks };
       delete newTasks[taskId];
       setCompletedTasks(newTasks);
-      await supabase.from('completed_tasks').delete().match({ task_id: taskId, user_id: user.id });
+      await supabase.from('completed_tasks').delete().match({ task_id: taskId, user_id: userId });
     }
   };
 
   const handleAddResource = async (resource: Omit<LearningResource, 'id' | 'user_id'>) => {
-    if (!user) return;
-    const { data, error } = await supabase.from('learning_resources').insert({ ...resource, user_id: user.id }).select().single();
+    if (!userId) return;
+    const { data, error } = await supabase.from('learning_resources').insert({ ...resource, user_id: userId }).select().single();
     if (error) console.error('Error adding resource:', error);
     else setLearningResources(prev => [data, ...prev]);
   };
 
   const handleEditResource = async (resourceId: string, updatedData: Partial<Omit<LearningResource, 'id' | 'user_id'>>) => {
-    if (!user) return;
+    if (!userId) return;
     const { data, error } = await supabase
       .from('learning_resources')
       .update(updatedData)

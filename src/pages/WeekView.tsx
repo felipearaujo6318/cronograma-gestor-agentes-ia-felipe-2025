@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, memo } from 'react';
 import { Week, CompletedTasks, Notes, LearningResource, TaskNote } from '@/types';
 import { cn } from '@/lib/utils';
 import { Notebook, Bookmark } from 'lucide-react';
@@ -133,4 +133,4 @@ const WeekView: React.FC<WeekViewProps> = ({
   );
 };
 
-export default WeekView;
+export default memo(WeekView);

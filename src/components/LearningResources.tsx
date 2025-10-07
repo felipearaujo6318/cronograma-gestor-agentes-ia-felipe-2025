@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, memo } from 'react';
 import { LearningResource, Week } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -142,4 +142,4 @@ const LearningResources: React.FC<LearningResourcesProps> = ({
   );
 };
 
-export default LearningResources;
+export default memo(LearningResources);
